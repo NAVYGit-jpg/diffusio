@@ -180,6 +180,8 @@ model Organisation {
   mailsRappelsActifs          Boolean @default(true)
   mailsRetardsActifs          Boolean @default(true)
   mailsMiseEnLigneActifs      Boolean @default(true)
+  // Vrai : les envois automatiques ne partent que du lundi au vendredi.
+  mailsJoursOuvres            Boolean @default(false)
 
   actif     Boolean   @default(true)
   createdAt DateTime  @default(now())

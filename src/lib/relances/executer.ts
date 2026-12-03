@@ -62,12 +62,22 @@ export async function executerRelances(
       frequenceRelanceRetardJours: true,
       mailsRappelsActifs: true,
       mailsRetardsActifs: true,
+      mailsJoursOuvres: true,
     },
   });
+
+  // Jour de la semaine en UTC (Abidjan = UTC) : 0 dimanche, 6 samedi.
+  const jourSemaine = aujourdhui.getUTCDay();
+  const weekEnd = jourSemaine === 0 || jourSemaine === 6;
 
   const base = adresseApplication();
 
   for (const organisation of organisations) {
+    // Envois limités aux jours ouvrés : rien le week-end (les retards sont
+    // tout de même enregistrés), et le lundi rattrape les rappels du samedi
+    // et du dimanche.
+    const envoisSuspendus = organisation.mailsJoursOuvres && weekEnd;
+    const rattrapage = organisation.mailsJoursOuvres && jourSemaine === 1 ? [0, 1, 2] : [0];
     // Only lines that still expect something. Delivered and published ones are
     // filtered out at the source rather than line by line.
     const lignes = await prisma.ligneCalendrier.findMany({
@@ -145,15 +155,22 @@ export async function executerRelances(
       }
 
       // ------------------------------------------------------------- rappels
-      const rappel = rappelDuJour({
-        dateDiffusionPrevue: ligne.dateDiffusionPrevue,
-        aujourdhui,
-        statut: ligne.statut,
-        joursRappel: organisation.joursRappel,
-      });
+      let rappel: ReturnType<typeof rappelDuJour> = null;
+      for (const decalage of rattrapage) {
+        const trouve = rappelDuJour({
+          dateDiffusionPrevue: ligne.dateDiffusionPrevue,
+          aujourdhui: new Date(aujourdhui.getTime() - decalage * 86_400_000),
+          statut: ligne.statut,
+          joursRappel: organisation.joursRappel,
+        });
+        if (trouve && trouve.joursRestants - decalage > 0) {
+          rappel = { ...trouve, joursRestants: trouve.joursRestants - decalage };
+          break;
+        }
+      }
 
       // Suspended from the super administrator's profile: no reminder at all.
-      if (rappel && destinataires.length > 0 && organisation.mailsRappelsActifs) {
+      if (rappel && destinataires.length > 0 && organisation.mailsRappelsActifs && !envoisSuspendus) {
         const modele = modeleRappel({
           organisation,
           typeProduit,
@@ -208,7 +225,7 @@ export async function executerRelances(
         frequenceJours: organisation.frequenceRelanceRetardJours,
       });
 
-      if (decision.relancer && destinataires.length > 0 && organisation.mailsRetardsActifs) {
+      if (decision.relancer && destinataires.length > 0 && organisation.mailsRetardsActifs && !envoisSuspendus) {
         const modele = modeleRelance({
           organisation,
           typeProduit,

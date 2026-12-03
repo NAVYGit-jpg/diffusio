@@ -1,6 +1,6 @@
 'use client';
 
-import { BellRing, CircleCheck, Clock3, LoaderCircle, MailCheck, Pause, Play, TriangleAlert } from 'lucide-react';
+import { BellRing, CalendarDays, CircleCheck, Clock3, LoaderCircle, MailCheck, Pause, Play, TriangleAlert } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
@@ -122,6 +122,52 @@ export function ReglagesMailsAutomatiques({ initial }: { initial: ReglagesMails 
             {toutActif ? <Pause className="size-4" /> : <Play className="size-4" />}
             {toutActif ? 'Tout suspendre' : 'Tout activer'}
           </Button>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/30 px-4 py-3">
+          <div className="min-w-0">
+            <p className="flex items-center gap-2 text-sm font-medium">
+              <CalendarDays className="size-4 text-primary" aria-hidden />
+              Jours d’envoi
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {reglages.mailsJoursOuvres
+                ? 'Rien ne part le samedi ni le dimanche ; les rappels du week-end partent le lundi.'
+                : 'Les e-mails partent chaque jour, week-end compris.'}
+            </p>
+          </div>
+          <div className="inline-flex rounded-lg border bg-background p-0.5" role="radiogroup" aria-label="Jours d’envoi">
+            {(
+              [
+                [false, 'Tous les jours'],
+                [true, 'Jours ouvrés (lun.–ven.)'],
+              ] as const
+            ).map(([valeur, libelle]) => {
+              const choisi = reglages.mailsJoursOuvres === valeur;
+              return (
+                <button
+                  key={libelle}
+                  type="button"
+                  role="radio"
+                  aria-checked={choisi}
+                  disabled={enCours}
+                  onClick={() =>
+                    !choisi &&
+                    enregistrer(
+                      { ...reglages, mailsJoursOuvres: valeur },
+                      valeur ? 'Envois du lundi au vendredi uniquement.' : 'Envois tous les jours, week-end compris.',
+                    )
+                  }
+                  className={cn(
+                    'h-8 rounded-md px-3 text-xs font-medium transition-all',
+                    choisi ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {libelle}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <ul className="divide-y rounded-xl border bg-card">

@@ -19,6 +19,7 @@ const reglagesSchema = z.object({
   mailsRappelsActifs: z.boolean(),
   mailsRetardsActifs: z.boolean(),
   mailsMiseEnLigneActifs: z.boolean(),
+  mailsJoursOuvres: z.boolean(),
   joursRappel: z
     .array(z.number().int().min(1).max(60))
     .min(1, 'Choisissez au moins un jour de rappel.')

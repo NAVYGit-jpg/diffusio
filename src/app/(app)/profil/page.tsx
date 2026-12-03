@@ -52,6 +52,7 @@ export default async function PageProfil() {
             mailsRappelsActifs: true,
             mailsRetardsActifs: true,
             mailsMiseEnLigneActifs: true,
+            mailsJoursOuvres: true,
             joursRappel: true,
             frequenceRelanceRetardJours: true,
           },
