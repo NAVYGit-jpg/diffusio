@@ -1,3 +1,4 @@
+import { chargerSuivi, suitCatalogue, typesSuivis } from '@/lib/auth/suivi';
 import ExcelJS from 'exceljs';
 import { appliquerPolice, couleursClasseur } from '@/lib/exports/police';
 
@@ -159,7 +160,14 @@ export async function GET(requete: Request): Promise<Response> {
     }, new Map<string, string[]>()),
   );
 
-  const filtres = lireFiltres(parametres);
+  const droits = await chargerSuivi(session.user.id, session.user.role);
+  if (!suitCatalogue(droits)) {
+    return new Response('Votre compte ne suit ni les publications ni les indicateurs.', { status: 403 });
+  }
+  const lus = lireFiltres(parametres);
+  const suivis = typesSuivis(droits);
+  const retenus = lus.typesElement.filter((type) => suivis.includes(type as 'PUBLICATION'));
+  const filtres = { ...lus, typesElement: suivis.length === 2 ? lus.typesElement : retenus.length ? retenus : suivis };
   const rapport = await assemblerRapport(acteur, filtres);
 
   const organisation = await prisma.organisation.findUniqueOrThrow({

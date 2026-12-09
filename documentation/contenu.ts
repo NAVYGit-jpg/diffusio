@@ -142,6 +142,74 @@ export const DOCUMENTATION: Partie[] = [
         ],
       },
       {
+        id: 'acces-suivi',
+        titre: 'Ce que vous voyez selon votre compte',
+        icone: 'SlidersHorizontal',
+        roles: TOUS,
+        resume: 'Publications, indicateurs, activités : chaque compte ne voit que ce qu’il suit.',
+        blocs: [
+          {
+            type: 'texte',
+            texte:
+              'À la création d’un administrateur ou d’un point focal, l’écran Utilisateurs coche ce que la personne **peut suivre** : **Publications**, **Indicateurs**, **Activités** — une, deux ou les trois. L’application s’adapte à ce choix. Seul le **super administrateur** voit tout en même temps.',
+          },
+          {
+            type: 'tableau',
+            colonnes: ['Le compte suit…', 'Rubriques visibles', 'Tableau de bord'],
+            lignes: [
+              ['**Activités seulement**', 'Tableau de bord, Activités, Organigramme, Équipe, Discussion', 'Uniquement les chiffres des activités'],
+              ['**Publications et/ou indicateurs**', 'Tableau de bord, Publications & indicateurs, Calendrier de diffusion, État du calendrier, Organigramme, Équipe, Discussion', 'Diffusion limitée aux types suivis (publications, indicateurs ou les deux)'],
+              ['**Les trois**', 'Toutes les rubriques de son rôle', 'Diffusion et activités'],
+              ['**Super administrateur**', 'Tout', 'Tout'],
+            ],
+          },
+          {
+            type: 'liste',
+            titre: 'Concrètement',
+            elements: [
+              'Un compte qui ne suit que les **publications** ne voit, dans le catalogue, le calendrier et l’état du calendrier, que les publications — et inversement pour les **indicateurs**.',
+              'Un compte qui ne suit pas les activités ne voit ni la rubrique **Activités**, ni leurs chiffres, ni leurs rappels.',
+              'Les exports (PDF, Excel) et l’organigramme suivent la même règle.',
+              'Ce n’est pas qu’un affichage : le serveur refuse toute action sur ce que le compte ne suit pas.',
+            ],
+          },
+          {
+            type: 'note',
+            ton: 'astuce',
+            texte: 'Une rubrique vous manque ? Demandez à votre administrateur de cocher la case correspondante dans votre compte (écran Utilisateurs › Modifier › « Peut suivre »).',
+          },
+        ],
+      },
+      {
+        id: 'demarrer-activites',
+        titre: 'Démarrer avec les activités',
+        icone: 'ListTodo',
+        roles: TOUS,
+        resume: 'Le parcours en cinq étapes des personnes chargées des activités.',
+        blocs: [
+          {
+            type: 'texte',
+            texte:
+              'Ce parcours s’adresse aux comptes qui suivent les **activités**. Le détail de chaque écran se trouve dans la rubrique « Activités » de ce guide.',
+          },
+          {
+            type: 'etapes',
+            etapes: [
+              { texte: '**Connectez-vous** : votre menu affiche Tableau de bord, **Activités**, Organigramme, Équipe et Discussion.' },
+              { texte: '**Organisez** : dans Activités, créez un **groupe** (le titre, avec son préfixe de code), puis des **axes** si besoin. Pour une longue liste, utilisez **Importer depuis Excel**.' },
+              { texte: '**Ajoutez les activités** : nom, objectif, type, priorité, dates, **responsables** (membres de votre structure qui suivent les activités) et livrable principal. Le code est attribué tout seul.' },
+              { texte: '**Remettez les livrables** : ouvrez l’activité, cliquez sur **Remettre** et déposez le document, le lien ou la valeur avec sa date. Le statut avance tout seul.' },
+              { texte: '**Suivez** : le **tableau de bord** montre vos activités en cours, terminées, en retard et les prochains livrables ; vous recevez un **rappel** avant chaque échéance et une **relance** en cas de retard.' },
+            ],
+          },
+          {
+            type: 'note',
+            ton: 'info',
+            texte: 'L’export **Exporter (Excel)** de la rubrique Activités donne un tableau réparti par structure, pratique pour les réunions de suivi.',
+          },
+        ],
+      },
+      {
         id: 'connexion',
         titre: 'Se connecter',
         icone: 'LogIn',
@@ -778,7 +846,7 @@ export const DOCUMENTATION: Partie[] = [
               'Une **invitation** part aussitôt par e-mail ; le lien d’invitation s’affiche aussi, prêt à **copier** et transmettre par un autre canal.',
               'Pour un point focal, cochez **Point focal titulaire** ou laissez-le suppléant.',
               'Pour un administrateur, cochez **les structures qu’il supervise** (leurs structures rattachées sont incluses).',
-              '**Peut suivre** : cochez ce sur quoi la personne travaille — **Publications**, **Indicateurs**, **Activités**, une, deux ou les trois. Deux personnes d’une même structure peuvent ainsi suivre des choses différentes. Le super administrateur suit tout.',
+              '**Peut suivre** : cochez ce sur quoi la personne travaille — **Publications**, **Indicateurs**, **Activités**, une, deux ou les trois. Deux personnes d’une même structure peuvent ainsi suivre des choses différentes. Ce choix détermine les rubriques, le tableau de bord et les exports de la personne (voir « Ce que vous voyez selon votre compte »). Le super administrateur suit tout.',
               'Vous ne choisissez jamais le mot de passe d’autrui : chacun définit le sien.',
             ],
           },

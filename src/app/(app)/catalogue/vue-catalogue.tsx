@@ -105,7 +105,7 @@ export function VueCatalogue({
   droits?: { publications: boolean; indicateurs: boolean };
 }) {
   const [onglet, setOnglet] = useState<'publications' | 'indicateurs'>(
-    'publications',
+    droits.publications ? 'publications' : 'indicateurs',
   );
   const [recherche, setRecherche] = useState('');
   const [domaineFiltre, setDomaineFiltre] = useState('toutes');
@@ -352,7 +352,9 @@ export function VueCatalogue({
               ['publications', `Publications (${publicationsVisibles.length})`],
               ['indicateurs', `Indicateurs (${indicateursVisibles.length})`],
             ] as const
-          ).map(([cle, libelle]) => (
+          )
+            .filter(([cle]) => droits[cle])
+            .map(([cle, libelle]) => (
             <button
               key={cle}
               role="tab"

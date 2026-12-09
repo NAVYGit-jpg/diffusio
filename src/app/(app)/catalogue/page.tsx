@@ -1,3 +1,4 @@
+import { exigerSuiviCatalogue, suiviDe } from '@/lib/auth/suivi';
 import type { Metadata } from 'next';
 
 import { perimetreStructures } from '@/lib/auth/permissions';
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
 
 export default async function PageCatalogue() {
   const acteur = await exigerActeur();
+  exigerSuiviCatalogue(acteur);
   const t = await traducteurActeur();
   const perimetre = perimetreStructures(acteur);
 
@@ -22,8 +24,9 @@ export default async function PageCatalogue() {
   const filtreStructure =
     perimetre === null ? {} : { structureId: { in: perimetre } };
 
+  const suivi = suiviDe(acteur);
   const [publications, indicateurs, domaines, structures] = await Promise.all([
-    prisma.publication.findMany({
+    !suivi.publications ? [] : prisma.publication.findMany({
       where: {
         organisationId: acteur.organisationId,
         deletedAt: null,
@@ -48,7 +51,7 @@ export default async function PageCatalogue() {
       },
       orderBy: { nom: 'asc' },
     }),
-    prisma.indicateur.findMany({
+    !suivi.indicateurs ? [] : prisma.indicateur.findMany({
       where: {
         organisationId: acteur.organisationId,
         deletedAt: null,

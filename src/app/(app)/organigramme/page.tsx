@@ -74,9 +74,11 @@ export default async function PageOrganigramme() {
   });
   const parId = new Map(groupes.map((g) => [g.id, g]));
 
+  const suivi = acteur.suivi;
   const noeuds: NoeudStructure[] = structures.map((structure) => ({
     ...structure,
-    activites: structure.activites
+    indicateurs: suivi.indicateurs ? structure.indicateurs : [],
+    activites: (suivi.activites ? structure.activites : [])
       .filter((a) => parId.has(a.groupeId))
       .map((a) => ({
         id: a.id,
@@ -85,7 +87,7 @@ export default async function PageOrganigramme() {
         code: codeActivite(codeGroupe(parId.get(a.groupeId)!, parId), a.numero),
       })),
     superviseurs: structure.adminStructures.map((lien) => lien.admin),
-    publications: structure.publications.map((publication) => ({
+    publications: (suivi.publications ? structure.publications : []).map((publication) => ({
       ...publication,
       libellePeriodicite:
         LIBELLE_PERIODICITE[publication.periodicite as keyof typeof LIBELLE_PERIODICITE] ?? publication.periodicite,
@@ -106,9 +108,9 @@ export default async function PageOrganigramme() {
         <div className="mt-4 flex flex-wrap gap-2 text-sm">
           <Badge variant="secondary">{noeuds.length} structure(s)</Badge>
           <Badge variant="secondary">{total('pointsFocaux')} point(s) focal(aux)</Badge>
-          <Badge variant="secondary">{total('publications')} publication(s)</Badge>
-          <Badge variant="secondary">{total('indicateurs')} indicateur(s)</Badge>
-          <Badge variant="secondary">{total('activites')} activité(s)</Badge>
+          {suivi.publications && <Badge variant="secondary">{total('publications')} publication(s)</Badge>}
+          {suivi.indicateurs && <Badge variant="secondary">{total('indicateurs')} indicateur(s)</Badge>}
+          {suivi.activites && <Badge variant="secondary">{total('activites')} activité(s)</Badge>}
         </div>
       </header>
 
@@ -117,7 +119,7 @@ export default async function PageOrganigramme() {
           Aucune structure dans votre périmètre.
         </div>
       ) : (
-        <OrganigrammeInteractif noeuds={noeuds} />
+        <OrganigrammeInteractif noeuds={noeuds} suivi={suivi} />
       )}
     </div>
   );

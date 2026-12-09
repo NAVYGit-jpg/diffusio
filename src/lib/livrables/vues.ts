@@ -1,3 +1,4 @@
+import { filtreTypesLignes, type SuiviActeur } from '@/lib/auth/suivi';
 import 'server-only';
 
 import type { ActeurSession } from '@/lib/auth/permissions';
@@ -79,7 +80,7 @@ export function contactPointFocal(
 }
 
 export async function chargerLignesLivrables(
-  acteur: ActeurSession & { organisationId: string },
+  acteur: ActeurSession & { organisationId: string; suivi?: SuiviActeur['suivi'] },
   filtre: { annee?: number; structureIds?: readonly string[] },
 ): Promise<LigneVue[]> {
   const perimetre = perimetreStructures(acteur);
@@ -101,6 +102,7 @@ export async function chargerLignesLivrables(
 
   const lignes = await prisma.ligneCalendrier.findMany({
     where: {
+      ...filtreTypesLignes(acteur),
       calendrier: {
         organisationId: acteur.organisationId,
         ...(filtre.annee ? { annee: filtre.annee } : {}),

@@ -108,7 +108,9 @@ function CarteStructure({
   complet,
   surligne,
   ouvrir,
+  suivi,
 }: {
+  suivi: Suivi;
   noeud: NoeudStructure;
   racine: boolean;
   complet: boolean;
@@ -163,6 +165,7 @@ function CarteStructure({
         </ul>
       </Rubrique>
 
+      {suivi.publications && (
       <Rubrique Icone={FileText} titre="Publications" nombre={noeud.publications.length}>
         <ul className="space-y-0.5 px-2">
           {noeud.publications.slice(0, limite).map((publication) => (
@@ -177,6 +180,9 @@ function CarteStructure({
         </ul>
       </Rubrique>
 
+      )}
+
+      {suivi.indicateurs && (
       <Rubrique Icone={Gauge} titre="Indicateurs" nombre={noeud.indicateurs.length}>
         <ul className="space-y-0.5 px-2">
           {noeud.indicateurs.slice(0, limite).map((indicateur) => (
@@ -190,6 +196,9 @@ function CarteStructure({
         </ul>
       </Rubrique>
 
+      )}
+
+      {suivi.activites && (
       <Rubrique Icone={ListTodo} titre="Activités" nombre={noeud.activites.length}>
         <ul className="space-y-0.5 px-2">
           {noeud.activites.slice(0, limite).map((activite) => (
@@ -203,6 +212,7 @@ function CarteStructure({
           )}
         </ul>
       </Rubrique>
+      )}
 
       <p className="border-t border-border/70 px-3 py-1.5 text-center text-[11px] font-medium text-primary">
         Voir le détail
@@ -213,7 +223,15 @@ function CarteStructure({
 
 // ------------------------------------------------------------------ toile
 
-export function OrganigrammeInteractif({ noeuds }: { noeuds: NoeudStructure[] }) {
+type Suivi = { publications: boolean; indicateurs: boolean; activites: boolean };
+
+export function OrganigrammeInteractif({
+  noeuds,
+  suivi = { publications: true, indicateurs: true, activites: true },
+}: {
+  noeuds: NoeudStructure[];
+  suivi?: Suivi;
+}) {
   const ids = new Set(noeuds.map((noeud) => noeud.id));
   const racines = noeuds.filter((noeud) => !noeud.parentId || !ids.has(noeud.parentId));
   const enfantsDe = (id: string) => noeuds.filter((noeud) => noeud.parentId === id);
@@ -306,6 +324,7 @@ export function OrganigrammeInteractif({ noeuds }: { noeuds: NoeudStructure[] })
           racine={racine}
           complet={complet}
           surligne={trouvees.some((t) => t.id === noeud.id)}
+          suivi={suivi}
           ouvrir={() => !depart.current?.bouge && setOuverte(noeud)}
         />
         {enfants.length > 0 && (
@@ -497,6 +516,7 @@ export function OrganigrammeInteractif({ noeuds }: { noeuds: NoeudStructure[] })
                 </section>
               </div>
 
+              {suivi.publications && (
               <section>
                 <h3 className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   <FileText className="size-3.5" /> Publications ({ouverte.publications.length})
@@ -514,7 +534,9 @@ export function OrganigrammeInteractif({ noeuds }: { noeuds: NoeudStructure[] })
                   </ul>
                 )}
               </section>
+              )}
 
+              {suivi.indicateurs && (
               <section>
                 <h3 className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   <Gauge className="size-3.5" /> Indicateurs ({ouverte.indicateurs.length})
@@ -532,6 +554,8 @@ export function OrganigrammeInteractif({ noeuds }: { noeuds: NoeudStructure[] })
                   </ul>
                 )}
               </section>
+              )}
+              {suivi.activites && (
               <section>
                 <h3 className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   <ListTodo className="size-3.5" /> Activités ({ouverte.activites.length})
@@ -554,6 +578,7 @@ export function OrganigrammeInteractif({ noeuds }: { noeuds: NoeudStructure[] })
                   </ul>
                 )}
               </section>
+              )}
             </>
           )}
         </DialogContent>

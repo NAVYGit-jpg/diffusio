@@ -1,3 +1,4 @@
+import { exigerSuiviCatalogue, filtreTypesLignes, suiviDe } from '@/lib/auth/suivi';
 import { CalendarDays } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -24,6 +25,7 @@ export default async function PageCalendrier({
   searchParams: Promise<{ structure?: string; annee?: string }>;
 }) {
   const acteur = await exigerActeur();
+  exigerSuiviCatalogue(acteur);
   const t = await traducteurActeur();
   const parametres = await searchParams;
   const perimetre = perimetreStructures(acteur);
@@ -84,8 +86,9 @@ export default async function PageCalendrier({
     (id) => id !== structureId && structures.some((structure) => structure.id === id),
   );
 
+  const suivi = suiviDe(acteur);
   const [publications, indicateurs, calendrier] = await Promise.all([
-    prisma.publication.findMany({
+    !suivi.publications ? [] : prisma.publication.findMany({
       where: {
         organisationId: acteur.organisationId,
         structureId,
@@ -103,7 +106,7 @@ export default async function PageCalendrier({
       },
       orderBy: { nom: 'asc' },
     }),
-    prisma.indicateur.findMany({
+    !suivi.indicateurs ? [] : prisma.indicateur.findMany({
       where: {
         organisationId: acteur.organisationId,
         structureId,
@@ -129,7 +132,7 @@ export default async function PageCalendrier({
         lignes: {
           // A cancelled line leaves the calendar: it only shows under
           // « État du calendrier ».
-          where: { statut: { not: 'ANNULE' } },
+          where: { statut: { not: 'ANNULE' }, ...filtreTypesLignes(acteur) },
           orderBy: { dateDiffusionPrevue: 'asc' },
           include: {
             publication: {
@@ -236,6 +239,7 @@ export default async function PageCalendrier({
       />
 
       <StructuresRattachees
+        types={filtreTypesLignes(acteur)}
         organisationId={acteur.organisationId}
         structureIds={rattachees}
         annee={annee}

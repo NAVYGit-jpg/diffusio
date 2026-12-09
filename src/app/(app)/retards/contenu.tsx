@@ -1,3 +1,4 @@
+import { exigerSuiviCatalogue, filtreTypesLignes } from '@/lib/auth/suivi';
 import { perimetreStructures } from '@/lib/auth/permissions';
 import { exigerActeur } from '@/lib/auth/session';
 import { prisma } from '@/lib/prisma';
@@ -11,6 +12,7 @@ import { VueRetards } from './vue-retards';
  */
 export async function ContenuRetards({ avecEntete = true }: { avecEntete?: boolean } = {}) {
   const acteur = await exigerActeur();
+  exigerSuiviCatalogue(acteur);
   const perimetre = perimetreStructures(acteur);
 
   const aujourdhui = new Date();
@@ -33,6 +35,7 @@ export async function ContenuRetards({ avecEntete = true }: { avecEntete?: boole
       dateDiffusionReelle: null,
       // Delivered lines wait on the supervisors: they are listed as delivered.
       statut: { notIn: ['MIS_EN_LIGNE', 'ANNULE', 'TELEVERSE'] },
+      ...filtreTypesLignes(acteur),
       calendrier: {
         organisationId: acteur.organisationId,
         ...(perimetre === null ? {} : { structureId: { in: perimetre } }),

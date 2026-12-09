@@ -1,3 +1,4 @@
+import { chargerSuivi, filtreTypesLignes, suitCatalogue } from '@/lib/auth/suivi';
 import ExcelJS from 'exceljs';
 import { appliquerPolice, couleursClasseur } from '@/lib/exports/police';
 
@@ -41,6 +42,11 @@ export async function GET(requete: Request): Promise<Response> {
     structureId: session.user.structureId,
     structuresAdmin: session.user.structuresAdmin,
   };
+
+  const droits = await chargerSuivi(session.user.id, session.user.role);
+  if (!suitCatalogue(droits)) {
+    return new Response('Votre compte ne suit ni les publications ni les indicateurs.', { status: 403 });
+  }
 
   const parametres = new URL(requete.url).searchParams;
   const annee = Number(parametres.get('annee'));
@@ -97,6 +103,7 @@ export async function GET(requete: Request): Promise<Response> {
 
   const lignes = await prisma.ligneCalendrier.findMany({
     where: {
+      ...filtreTypesLignes(droits),
       calendrier: {
         organisationId: session.user.organisationId,
         annee,

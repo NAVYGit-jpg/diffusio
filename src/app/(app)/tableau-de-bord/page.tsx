@@ -49,6 +49,7 @@ import { CommentaireAffiche } from './commentaire-affiche';
 import { StatistiquesCatalogueVue } from '../catalogue/statistiques-catalogue';
 import { ActivitesTableauDeBord } from './activites-tableau';
 import { perimetreStructures } from '@/lib/auth/permissions';
+import { suitCatalogue, typesSuivis } from '@/lib/auth/suivi';
 import { chargerElementsCatalogue } from '@/lib/catalogue/chargement';
 import { statistiquesCatalogue } from '@/lib/catalogue/statistiques';
 import { avecDescendants } from '@/lib/structures/descendance';
@@ -92,7 +93,37 @@ export default async function PageTableauDeBord({
   const t = await traducteurActeur();
   const parametres = await searchParams;
 
-  const filtres = lireFiltres(parametres);
+  const lus = lireFiltres(parametres);
+
+  // Un compte qui ne suit que les activités n'a que leur tableau de bord.
+  if (!suitCatalogue(acteur)) {
+    return (
+      <div className="mx-auto max-w-6xl">
+        <header className="mb-6">
+          <h1 className="text-2xl font-semibold tracking-tight">{t('nav.tableauDeBord')}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Vos activités sur l’année {lus.annee}.</p>
+        </header>
+        <ActivitesTableauDeBord
+          organisationId={acteur.organisationId}
+          structureIds={perimetreStructures(acteur)}
+          annee={lus.annee}
+          mois={lus.mois}
+        />
+      </div>
+    );
+  }
+
+  // Sinon, les chiffres se limitent aux types suivis (publications, indicateurs).
+  const suivis = typesSuivis(acteur);
+  const filtres = {
+    ...lus,
+    typesElement:
+      suivis.length === 2
+        ? lus.typesElement
+        : lus.typesElement.filter((type) => suivis.includes(type as 'PUBLICATION')).length
+          ? lus.typesElement.filter((type) => suivis.includes(type as 'PUBLICATION'))
+          : suivis,
+  };
   const annee = filtres.annee;
 
   const aujourdhui = new Date();

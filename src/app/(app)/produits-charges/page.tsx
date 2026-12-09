@@ -1,3 +1,4 @@
+import { exigerSuiviCatalogue } from '@/lib/auth/suivi';
 import { PackageCheck } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -48,6 +49,7 @@ export default async function PageProduitsCharges({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const acteur = await exigerActeur();
+  exigerSuiviCatalogue(acteur);
   const aujourdhui = new Date();
   const parametres = await searchParams;
 

@@ -62,6 +62,7 @@ export default async function LayoutApplication({
               langue={langue}
               compteurs={compteurs}
               suitActivites={acteur.suivi.activites}
+              suitCatalogue={acteur.suivi.publications || acteur.suivi.indicateurs}
             />
           </div>
         </div>

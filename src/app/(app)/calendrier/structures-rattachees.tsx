@@ -26,11 +26,14 @@ export async function StructuresRattachees({
   organisationId,
   structureIds,
   annee,
+  types = {},
 }: {
   organisationId: string;
   /** Descendants of the structure on screen, already narrowed to the perimeter. */
   structureIds: string[];
   annee: number;
+  /** Restriction aux types de lignes que le compte suit. */
+  types?: { elementType?: { in: ('PUBLICATION' | 'INDICATEUR')[] } };
 }) {
   if (structureIds.length === 0) {
     return null;
@@ -45,6 +48,7 @@ export async function StructuresRattachees({
     prisma.ligneCalendrier.findMany({
       where: {
         statut: { not: 'ANNULE' },
+        ...types,
         calendrier: { organisationId, annee, structureId: { in: structureIds } },
       },
       select: {

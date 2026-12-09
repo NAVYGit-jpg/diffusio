@@ -1,3 +1,4 @@
+import { exigerSuiviCatalogue, filtreTypesLignes } from '@/lib/auth/suivi';
 import { AlarmClock, Ban, CalendarClock, CircleCheck, PackageCheck } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -45,6 +46,7 @@ export default async function PageEtatCalendrier({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const acteur = await exigerActeur();
+  exigerSuiviCatalogue(acteur);
   const t = await traducteurActeur();
   const parametres = await searchParams;
   const demande = typeof parametres.onglet === 'string' ? parametres.onglet : 'retard';
@@ -61,6 +63,7 @@ export default async function PageEtatCalendrier({
       : prisma.ligneCalendrier.findMany({
           where: {
             OR: [{ statut: 'ANNULE' }, { annulationDemandee: true }],
+            ...filtreTypesLignes(acteur),
             calendrier: {
               organisationId: acteur.organisationId,
               ...(perimetre === null ? {} : { structureId: { in: perimetre } }),

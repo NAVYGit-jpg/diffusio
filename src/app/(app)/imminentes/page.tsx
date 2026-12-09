@@ -1,3 +1,4 @@
+import { exigerSuiviCatalogue } from '@/lib/auth/suivi';
 import { CalendarClock } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -25,6 +26,7 @@ export const metadata: Metadata = {
  */
 export default async function PageImminentes() {
   const acteur = await exigerActeur();
+  exigerSuiviCatalogue(acteur);
   const aujourdhui = new Date();
 
   const toutes = await chargerLignesLivrables(acteur, {});

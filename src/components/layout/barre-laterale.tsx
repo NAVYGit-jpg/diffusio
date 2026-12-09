@@ -50,6 +50,8 @@ type Entree = {
   groupe: 'suivi' | 'general';
   /** Entrée réservée aux comptes qui suivent les activités. */
   activites?: boolean;
+  /** Entrée réservée aux comptes qui suivent des publications ou des indicateurs. */
+  catalogue?: boolean;
 };
 
 const ENTREES: Entree[] = [
@@ -82,6 +84,7 @@ const ENTREES: Entree[] = [
     icone: ClipboardList,
     roles: ['SUPER_ADMIN', 'ADMIN', 'POINT_FOCAL'],
     groupe: 'suivi',
+    catalogue: true,
   },
   {
     href: '/calendrier',
@@ -89,6 +92,7 @@ const ENTREES: Entree[] = [
     icone: CalendarDays,
     roles: ['SUPER_ADMIN', 'ADMIN', 'POINT_FOCAL'],
     groupe: 'suivi',
+    catalogue: true,
   },
   {
     // Imminent, late, delivered, published and cancelled lines in one screen.
@@ -97,6 +101,7 @@ const ENTREES: Entree[] = [
     icone: CalendarClock,
     roles: ['SUPER_ADMIN', 'ADMIN', 'POINT_FOCAL'],
     groupe: 'suivi',
+    catalogue: true,
   },
   {
     href: '/activites',
@@ -134,9 +139,11 @@ export function BarreLaterale({
   langue,
   compteurs = {},
   suitActivites = true,
+  suitCatalogue = true,
 }: {
   role: Role;
   suitActivites?: boolean;
+  suitCatalogue?: boolean;
   langue: CodeLangue;
   /** New items per tab, computed on the server for this reader. */
   compteurs?: CompteursOnglets;
@@ -144,7 +151,10 @@ export function BarreLaterale({
   const chemin = usePathname();
   const t = traducteur(langue);
   const entrees = ENTREES.filter(
-    (entree) => entree.roles.includes(role) && (!entree.activites || suitActivites),
+    (entree) =>
+      entree.roles.includes(role) &&
+      (!entree.activites || suitActivites) &&
+      (!entree.catalogue || suitCatalogue),
   );
 
   /**
