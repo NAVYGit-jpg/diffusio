@@ -228,7 +228,7 @@ export function VueActivites({ structures, groupes, activites, personnes, aujour
     return (
       <section
         className={cn(
-          racine ? 'surgir overflow-hidden rounded-2xl border bg-card shadow-[var(--elevation-1)]' : 'ml-3 border-l-2 border-primary/15 pl-4 sm:ml-5',
+          racine ? 'surgir overflow-hidden rounded-2xl border bg-card shadow-[var(--elevation-1)]' : 'ml-3 border-l border-border pl-4 sm:ml-5',
         )}
       >
         <header className={cn('flex flex-wrap items-center gap-3', racine ? 'border-b bg-muted/30 px-4 py-3' : 'py-2')}>
