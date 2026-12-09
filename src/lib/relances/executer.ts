@@ -6,6 +6,7 @@ import { envoyerEmail } from '@/lib/email/envoyer';
 import { modeleRappel, modeleRelance } from '@/lib/email/modeles';
 import { copieDeStructure } from '@/lib/notifications/destinataires';
 import { prisma } from '@/lib/prisma';
+import { relancerLivrablesActivites } from './activites';
 import {
   decisionRelance,
   libelleJoursRestants,
@@ -269,6 +270,13 @@ export async function executerRelances(
         }
       }
     }
+
+    // ------------------------------------------- livrables des activités
+    const activites = await relancerLivrablesActivites({ organisation, aujourdhui, envoisSuspendus, rattrapage, base });
+    resultat.rappelsEnvoyes += activites.rappels;
+    resultat.relancesEnvoyees += activites.relances;
+    resultat.doublonsEvites += activites.doublons;
+    resultat.erreurs.push(...activites.erreurs);
   }
 
   return resultat;

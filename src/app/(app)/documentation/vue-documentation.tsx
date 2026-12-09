@@ -20,6 +20,7 @@ import {
   Library,
   Lightbulb,
   ListChecks,
+  ListTodo,
   LogIn,
   MailCheck,
   Mails,
@@ -55,7 +56,7 @@ import {
 
 const ICONES: Record<string, LucideIcon> = {
   AlarmClock, Bell, BookA, BookOpen, Building2, CalendarDays, CircleHelp, CircleUser, FileDown,
-  LayoutDashboard, LayoutPanelLeft, Library, ListChecks, LogIn, MailCheck, Mails, MessagesSquare,
+  LayoutDashboard, LayoutPanelLeft, Library, ListChecks, ListTodo, LogIn, MailCheck, Mails, MessagesSquare,
   Network, Palette, Rocket, Route, SlidersHorizontal, Upload, UserCog, Users,
 };
 

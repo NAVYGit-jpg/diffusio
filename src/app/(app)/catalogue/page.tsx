@@ -108,6 +108,7 @@ export default async function PageCatalogue() {
         publications={publications}
         indicateurs={indicateurs}
         domaines={domaines}
+        droits={{ publications: acteur.suivi.publications, indicateurs: acteur.suivi.indicateurs }}
         familles={Object.fromEntries(
           structures.map((s) => [s.id, etendreAuxDescendants(structures, [s.id])]),
         )}

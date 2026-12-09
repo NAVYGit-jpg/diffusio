@@ -150,6 +150,8 @@ export function analyserImportUtilisateurs(
         emailSuperieur: valeurs.emailSuperieur,
         estTitulaire: estVrai(valeurs.titulaire),
         structuresAdmin: supervisees,
+        // Un compte importé suit tout ; les droits s'ajustent ensuite compte par compte.
+        suivi: ['publications', 'indicateurs', 'activites'],
       });
 
       if (!controle.success) {

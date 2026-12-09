@@ -4,6 +4,7 @@ import {
   Building2,
   CalendarClock,
   CalendarDays,
+  ListTodo,
   ClipboardList,
   LayoutDashboard,
   MessageSquare,
@@ -47,6 +48,8 @@ type Entree = {
    * liste indifférenciée où l'oeil ne se raccroche à rien.
    */
   groupe: 'suivi' | 'general';
+  /** Entrée réservée aux comptes qui suivent les activités. */
+  activites?: boolean;
 };
 
 const ENTREES: Entree[] = [
@@ -96,6 +99,14 @@ const ENTREES: Entree[] = [
     groupe: 'suivi',
   },
   {
+    href: '/activites',
+    cle: 'nav.activites',
+    icone: ListTodo,
+    roles: ['SUPER_ADMIN', 'ADMIN', 'POINT_FOCAL'],
+    groupe: 'suivi',
+    activites: true,
+  },
+  {
     href: '/organigramme',
     cle: 'nav.organigramme',
     icone: Network,
@@ -122,15 +133,19 @@ export function BarreLaterale({
   role,
   langue,
   compteurs = {},
+  suitActivites = true,
 }: {
   role: Role;
+  suitActivites?: boolean;
   langue: CodeLangue;
   /** New items per tab, computed on the server for this reader. */
   compteurs?: CompteursOnglets;
 }) {
   const chemin = usePathname();
   const t = traducteur(langue);
-  const entrees = ENTREES.filter((entree) => entree.roles.includes(role));
+  const entrees = ENTREES.filter(
+    (entree) => entree.roles.includes(role) && (!entree.activites || suitActivites),
+  );
 
   /**
    * Tabs opened during this visit.

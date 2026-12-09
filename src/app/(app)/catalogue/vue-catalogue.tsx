@@ -93,6 +93,7 @@ export function VueCatalogue({
   domaines,
   structures,
   familles,
+  droits = { publications: true, indicateurs: true },
 }: {
   publications: Publication[];
   indicateurs: Indicateur[];
@@ -100,6 +101,8 @@ export function VueCatalogue({
   structures: Structure[];
   /** Pour chaque structure, elle-même et ses structures rattachées. */
   familles: Record<string, string[]>;
+  /** Ce que le compte peut créer (cases « Peut suivre » de son compte). */
+  droits?: { publications: boolean; indicateurs: boolean };
 }) {
   const [onglet, setOnglet] = useState<'publications' | 'indicateurs'>(
     'publications',
@@ -369,7 +372,7 @@ export function VueCatalogue({
 
         <div className="flex gap-2 pb-2">
           {onglet === 'publications' ? (
-            <DialoguePublication
+            droits.publications && <DialoguePublication
               domaines={domaines}
               structures={structures}
               declencheur={
@@ -380,7 +383,7 @@ export function VueCatalogue({
               }
             />
           ) : (
-            <DialogueIndicateur
+            droits.indicateurs && <DialogueIndicateur
               domaines={domaines}
               structures={structures}
               publications={publications}

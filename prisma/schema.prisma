@@ -123,6 +123,8 @@ enum TypeEnvoiEmail {
   MISE_EN_LIGNE
   ALERTE_MANUELLE
   INVITATION
+  RAPPEL_ACTIVITE
+  RELANCE_ACTIVITE
   REINITIALISATION_MOT_DE_PASSE
 }
 
@@ -199,6 +201,8 @@ model Organisation {
   journauxAudit JournalAudit[]
   modelesEmail  ModeleEmail[]
   membresEquipe MembreEquipe[]
+  groupesActivites GroupeActivite[]
+  activites        Activite[]
 
   @@map("organisations")
 }
@@ -233,6 +237,8 @@ model Structure {
   calendriers     Calendrier[]
   conversations   Conversation[]
   membresEquipe   MembreEquipe[]
+  groupesActivites GroupeActivite[]
+  activites        Activite[]
 
   @@unique([organisationId, code])
   @@index([organisationId, actif])
@@ -264,6 +270,11 @@ model Utilisateur {
   // Adresse ou le compte recoit les e-mails, quand l'adresse de connexion est
   // fictive (compte super admin par defaut). Les envois l'utilisent a sa place.
   emailReception String?
+
+  // Ce que le compte peut suivre et alimenter (le super administrateur suit tout).
+  suitPublications Boolean @default(true)
+  suitIndicateurs  Boolean @default(true)
+  suitActivites    Boolean @default(true)
 
   // DEC-107 : une structure a un point focal titulaire et n suppleants.
   // Les relances automatiques ne partent qu'au titulaire.
@@ -318,6 +329,7 @@ model Utilisateur {
   messages           Message[]
   journauxAudit      JournalAudit[]
   visitesOnglet      VisiteOnglet[]
+  activitesSuivies   Activite[]         @relation("ResponsableActivite")
 
   @@index([organisationId, role, actif])
   @@index([structureId])
@@ -784,7 +796,12 @@ model JournalEmail {
 
   ligneCalendrier LigneCalendrier? @relation(fields: [ligneCalendrierId], references: [id], onDelete: Cascade)
 
+  // Rappels et relances des livrables d'activites.
+  livrableActiviteId String?
+  livrableActivite   LivrableActivite? @relation(fields: [livrableActiviteId], references: [id], onDelete: Cascade)
+
   @@unique([ligneCalendrierId, typeEnvoi, jourEnvoi])
+  @@unique([livrableActiviteId, typeEnvoi, jourEnvoi])
   @@index([envoyeAt])
   @@map("journal_email")
 }
@@ -825,4 +842,143 @@ model ModeleEmail {
 
   @@unique([organisationId, typeEnvoi])
   @@map("modeles_email")
+}
+
+// =============================================================================
+// ACTIVITES : groupes (titre, axes imbriques), activites et livrables
+// =============================================================================
+
+enum TypeActivite {
+  ENQUETE
+  COLLECTE
+  TRAITEMENT
+  ANALYSE
+  PRODUCTION
+  DIFFUSION
+  FORMATION
+  ATELIER
+  REUNION
+  MISSION
+  ETUDE
+  ADMINISTRATIF
+  AUTRE
+}
+
+enum PrioriteActivite {
+  BASSE
+  NORMALE
+  HAUTE
+  CRITIQUE
+}
+
+enum StatutActivite {
+  NON_DEMARREE
+  EN_COURS
+  SUSPENDUE
+  TERMINEE
+  ANNULEE
+}
+
+enum TypeLivrable {
+  DOCUMENT
+  LIEN
+  VALEUR
+}
+
+// Un groupe racine porte le titre et le prefixe de code ; ses sous-groupes
+// (axes) s'imbriquent sans limite. Les codes ne sont jamais saisis : ils se
+// calculent a partir du prefixe et des numeros d'ordre.
+model GroupeActivite {
+  id             String  @id @default(cuid())
+  organisationId String
+  structureId    String
+  parentId       String?
+  titre          String
+  description    String?
+  // Uniquement sur un groupe racine.
+  prefixeCode    String?
+  numero         Int
+  createdById    String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  organisation Organisation     @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  structure    Structure        @relation(fields: [structureId], references: [id], onDelete: Cascade)
+  parent       GroupeActivite?  @relation("ArborescenceActivites", fields: [parentId], references: [id], onDelete: Cascade)
+  enfants      GroupeActivite[] @relation("ArborescenceActivites")
+  activites    Activite[]
+
+  @@index([organisationId, structureId])
+  @@index([parentId])
+  @@map("groupes_activites")
+}
+
+model Activite {
+  id             String           @id @default(cuid())
+  organisationId String
+  structureId    String
+  groupeId       String
+  numero         Int
+  nom            String
+  objectif       String?
+  description    String?
+  type           TypeActivite     @default(AUTRE)
+  priorite       PrioriteActivite @default(NORMALE)
+  statut         StatutActivite   @default(NON_DEMARREE)
+  avancement     Int              @default(0)
+  dateDebut      DateTime         @db.Date
+  dateFin        DateTime         @db.Date
+  dateLivrable   DateTime         @db.Date
+  responsableId  String?
+  commentaire    String?
+  createdById    String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  organisation Organisation       @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  structure    Structure          @relation(fields: [structureId], references: [id], onDelete: Cascade)
+  groupe       GroupeActivite     @relation(fields: [groupeId], references: [id], onDelete: Cascade)
+  responsable  Utilisateur?       @relation("ResponsableActivite", fields: [responsableId], references: [id], onDelete: SetNull)
+  livrables    LivrableActivite[]
+
+  @@index([organisationId, structureId])
+  @@index([groupeId])
+  @@map("activites")
+}
+
+model LivrableActivite {
+  id            String       @id @default(cuid())
+  activiteId    String
+  titre         String
+  description   String?
+  type          TypeLivrable
+  datePrevue    DateTime     @db.Date
+  dateLivraison DateTime?    @db.Date
+  lien          String?
+  valeur        String?
+  unite         String?
+  cheminFichier String?
+  nomFichier    String?
+  mimeFichier   String?
+  tailleFichier Int?
+  livreParId    String?
+  livreAt       DateTime?
+
+  derniereRelanceAt DateTime?
+  nombreRelances    Int       @default(0)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  activite Activite       @relation(fields: [activiteId], references: [id], onDelete: Cascade)
+  emails   JournalEmail[]
+
+  @@index([activiteId])
+  @@index([datePrevue])
+  @@map("livrables_activites")
 }

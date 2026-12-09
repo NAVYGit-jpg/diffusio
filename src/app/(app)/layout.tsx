@@ -61,6 +61,7 @@ export default async function LayoutApplication({
               role={acteur.role}
               langue={langue}
               compteurs={compteurs}
+              suitActivites={acteur.suivi.activites}
             />
           </div>
         </div>

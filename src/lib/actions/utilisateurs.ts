@@ -60,6 +60,7 @@ function valeursSoumises(donnees: FormData): Record<string, string | string[]> {
     emailSuperieur: String(donnees.get('emailSuperieur') ?? ''),
     estTitulaire: donnees.get('estTitulaire') === 'on' ? 'on' : '',
     structuresAdmin: donnees.getAll('structuresAdmin').map(String),
+    suivi: donnees.getAll('suivi').map(String),
   };
 }
 
@@ -111,6 +112,7 @@ export async function enregistrerUtilisateurAction(
     emailSuperieur: donnees.get('emailSuperieur') ?? '',
     estTitulaire: donnees.get('estTitulaire') === 'on',
     structuresAdmin: donnees.getAll('structuresAdmin') as string[],
+    suivi: donnees.getAll('suivi') as string[],
   });
 
   if (!analyse.success) {
@@ -257,6 +259,10 @@ export async function enregistrerUtilisateurAction(
     structureId: valeurs.structureId,
     emailSuperieur: valeurs.emailSuperieur,
     estTitulaire: valeurs.estTitulaire,
+    // Le super administrateur suit tout ; les autres, ce qui a été coché.
+    suitPublications: valeurs.role === 'SUPER_ADMIN' || valeurs.suivi.includes('publications'),
+    suitIndicateurs: valeurs.role === 'SUPER_ADMIN' || valeurs.suivi.includes('indicateurs'),
+    suitActivites: valeurs.role === 'SUPER_ADMIN' || valeurs.suivi.includes('activites'),
   };
 
   if (id === null) {

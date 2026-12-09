@@ -47,6 +47,16 @@ export const utilisateurSchema = z.object({
     ),
   estTitulaire: z.coerce.boolean(),
   structuresAdmin: z.array(z.string()).default([]),
+  // Ce que le compte peut suivre et alimenter (ignoré pour le super administrateur).
+  suivi: z.array(z.enum(['publications', 'indicateurs', 'activites'])).default([]),
+}).superRefine((valeurs, contexte) => {
+  if (valeurs.role !== 'SUPER_ADMIN' && valeurs.suivi.length === 0) {
+    contexte.addIssue({
+      code: 'custom',
+      path: ['suivi'],
+      message: 'Cochez au moins un élément que ce compte peut suivre.',
+    });
+  }
 });
 
 export type DonneesUtilisateur = z.infer<typeof utilisateurSchema>;

@@ -100,6 +100,10 @@ export async function enregistrerPublicationAction(
   donnees: FormData,
 ): Promise<EtatCatalogue> {
   const acteur = await exigerActeur();
+
+  if (!acteur.suivi.publications) {
+    return { erreur: "Votre compte n'est pas habilité à suivre les publications." };
+  }
   const id = (donnees.get('id') as string | null) || null;
 
   const analyse = publicationSchema.safeParse({
@@ -256,6 +260,10 @@ export async function enregistrerIndicateurAction(
   donnees: FormData,
 ): Promise<EtatCatalogue> {
   const acteur = await exigerActeur();
+
+  if (!acteur.suivi.indicateurs) {
+    return { erreur: "Votre compte n'est pas habilité à suivre les indicateurs." };
+  }
   const id = (donnees.get('id') as string | null) || null;
 
   const publicationBrute = donnees.get('publicationId');
@@ -462,6 +470,10 @@ export async function basculerActivationCatalogueAction(
 ): Promise<EtatCatalogue> {
   const acteur = await exigerActeur();
 
+  if (type === 'publication' ? !acteur.suivi.publications : !acteur.suivi.indicateurs) {
+    return { erreur: "Votre compte n'est pas habilité à modifier ce type d'élément." };
+  }
+
   const element =
     type === 'publication'
       ? await prisma.publication.findFirst({
@@ -530,6 +542,10 @@ export async function supprimerCatalogueAction(
   id: string,
 ): Promise<EtatCatalogue> {
   const acteur = await exigerActeur();
+
+  if (type === 'publication' ? !acteur.suivi.publications : !acteur.suivi.indicateurs) {
+    return { erreur: "Votre compte n'est pas habilité à modifier ce type d'élément." };
+  }
 
   const element =
     type === 'publication'

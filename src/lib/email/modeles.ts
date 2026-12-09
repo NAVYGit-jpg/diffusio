@@ -50,6 +50,8 @@ const ETIQUETTES = {
   ALERTE: { texte: 'Alerte', fond: '#fee2e2', encre: '#991b1b' },
   RAPPEL: { texte: 'Rappel d’échéance', fond: '#fef3c7', encre: '#92400e' },
   RELANCE: { texte: 'Publication en retard', fond: '#fee2e2', encre: '#991b1b' },
+  RAPPEL_ACTIVITE: { texte: 'Livrable d’activité attendu', fond: '#fef3c7', encre: '#92400e' },
+  RELANCE_ACTIVITE: { texte: 'Livrable d’activité en retard', fond: '#fee2e2', encre: '#991b1b' },
   INVITATION: { texte: 'Invitation', fond: '#e0e7ff', encre: '#3730a3' },
 } satisfies Record<string, Etiquette>;
 
@@ -550,6 +552,56 @@ votre part, le compte restera inactif.`;
        restera inactif.
      </p>`,
     ETIQUETTES.INVITATION,
+  );
+
+  return { sujet, corpsHtml, corpsTexte };
+}
+
+/** Reminder before an activity deliverable falls due, or chase after it. */
+export function modeleLivrableActivite(params: {
+  organisation: Organisation;
+  enRetard: boolean;
+  code: string;
+  nomActivite: string;
+  titreLivrable: string;
+  nomResponsable: string;
+  datePrevue: string;
+  jours: number;
+  lien: string;
+}): { sujet: string; corpsHtml: string; corpsTexte: string } {
+  const duree = `${params.jours} jour${params.jours > 1 ? 's' : ''}`;
+  const sujet = params.enRetard
+    ? `Livrable en retard : ${params.code} ${params.nomActivite}`
+    : `Livrable attendu : ${params.code} ${params.nomActivite}`;
+  const phrase = params.enRetard
+    ? `Le livrable « ${params.titreLivrable} » de l’activité ${params.code} « ${params.nomActivite} » était attendu le ${params.datePrevue} ; il accuse un retard de ${duree}.`
+    : `Le livrable « ${params.titreLivrable} » de l’activité ${params.code} « ${params.nomActivite} » est attendu le ${params.datePrevue} (dans ${duree}).`;
+  const demande = params.enRetard
+    ? 'Merci de le remettre dans DIFFUSIO dès que possible, ou de mettre à jour le statut de l’activité.'
+    : 'Merci de le remettre dans DIFFUSIO à la date prévue.';
+
+  const corpsTexte = `${salutation(params.nomResponsable)}
+
+${phrase}
+
+${demande}
+
+Cordialement.
+
+Remettre le livrable : ${params.lien}`;
+
+  const corpsHtml = enveloppe(
+    params.organisation,
+    `<p>${salutation(params.nomResponsable)}</p>
+     <p>${phrase}</p>
+     <p>${demande}</p>
+     <p style="margin:24px 0">
+       <a href="${params.lien}" style="display:inline-block;padding:14px 28px;background:${teintes(params.organisation).fort};color:#ffffff;text-decoration:none;border-radius:10px;font-weight:600;font-size:15px">
+         Remettre le livrable
+       </a>
+     </p>
+     <p>Cordialement.</p>`,
+    params.enRetard ? ETIQUETTES.RELANCE_ACTIVITE : ETIQUETTES.RAPPEL_ACTIVITE,
   );
 
   return { sujet, corpsHtml, corpsTexte };

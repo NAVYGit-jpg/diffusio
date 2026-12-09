@@ -27,6 +27,8 @@ export type MessageEmail = {
   typeEnvoi: TypeEnvoiEmail;
   /** Set when the message relates to a calendar line, for the audit trail. */
   ligneCalendrierId?: string;
+  /** Set when the message concerns an activity deliverable (anti-duplicate key). */
+  livrableActiviteId?: string;
   /**
    * In-application notification mirroring the message.
    *
@@ -220,6 +222,7 @@ export async function envoyerEmail(
     const entree = await prisma.journalEmail.create({
       data: {
         ligneCalendrierId: message.ligneCalendrierId ?? null,
+        livrableActiviteId: message.livrableActiviteId ?? null,
         typeEnvoi: message.typeEnvoi,
         destinataires: message.destinataires,
         sujet: message.sujet,

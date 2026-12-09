@@ -62,6 +62,9 @@ type Utilisateur = {
   structureId: string | null;
   emailSuperieur: string | null;
   estTitulaire: boolean;
+  suitPublications: boolean;
+  suitIndicateurs: boolean;
+  suitActivites: boolean;
   actif: boolean;
   derniereConnexion: string | null;
   enAttenteActivation: boolean;
@@ -252,6 +255,23 @@ export function TableauUtilisateurs({
                     {utilisateur.fonction && (
                       <p className="text-xs text-muted-foreground">
                         {utilisateur.fonction}
+                      </p>
+                    )}
+                    {utilisateur.role !== 'SUPER_ADMIN' && (
+                      <p className="mt-1 flex flex-wrap gap-1">
+                        {(
+                          [
+                            [utilisateur.suitPublications, 'Publications'],
+                            [utilisateur.suitIndicateurs, 'Indicateurs'],
+                            [utilisateur.suitActivites, 'Activités'],
+                          ] as const
+                        )
+                          .filter(([actif]) => actif)
+                          .map(([, libelle]) => (
+                            <span key={libelle} className="rounded-full bg-primary/8 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                              {libelle}
+                            </span>
+                          ))}
                       </p>
                     )}
                   </TableCell>
@@ -546,6 +566,46 @@ export function TableauUtilisateurs({
                     {champs.structuresAdmin[0]}
                   </p>
                 )}
+              </fieldset>
+            )}
+
+            {role !== 'SUPER_ADMIN' && (
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-medium">Peut suivre</legend>
+                <p className="text-xs text-muted-foreground">
+                  Ce que ce compte peut ajouter et alimenter. Deux personnes d’une même structure peuvent travailler
+                  sur des choses différentes.
+                </p>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {(
+                    [
+                      ['publications', 'Publications', 'suitPublications'],
+                      ['indicateurs', 'Indicateurs', 'suitIndicateurs'],
+                      ['activites', 'Activités', 'suitActivites'],
+                    ] as const
+                  ).map(([valeur, libelle, champ]) => (
+                    <label
+                      key={valeur}
+                      className="flex cursor-pointer items-center gap-2.5 rounded-xl border p-3 text-sm transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary/5"
+                    >
+                      <input
+                        type="checkbox"
+                        name="suivi"
+                        value={valeur}
+                        defaultChecked={
+                          soumis
+                            ? ((soumis.suivi as string[] | undefined) ?? []).includes(valeur)
+                            : enEdition
+                              ? enEdition[champ]
+                              : true
+                        }
+                        className="size-4 accent-[var(--color-primary)]"
+                      />
+                      <span className="font-medium">{libelle}</span>
+                    </label>
+                  ))}
+                </div>
+                {champs?.suivi && <p className="text-sm text-destructive">{champs.suivi[0]}</p>}
               </fieldset>
             )}
 

@@ -24,7 +24,13 @@ import { prisma } from '@/lib/prisma';
  * already did costs nothing more.
  */
 export const exigerActeur = cache(async function exigerActeur(): Promise<
-  ActeurSession & { organisationId: string; nomComplet: string; email: string }
+  ActeurSession & {
+    organisationId: string;
+    nomComplet: string;
+    email: string;
+    /** Ce que le compte peut suivre et alimenter. Le super administrateur suit tout. */
+    suivi: { publications: boolean; indicateurs: boolean; activites: boolean };
+  }
 > {
   const session = await auth();
 
@@ -45,6 +51,9 @@ export const exigerActeur = cache(async function exigerActeur(): Promise<
       nom: true,
       prenoms: true,
       email: true,
+      suitPublications: true,
+      suitIndicateurs: true,
+      suitActivites: true,
       adminStructures: { select: { structureId: true } },
     },
   });
@@ -63,5 +72,13 @@ export const exigerActeur = cache(async function exigerActeur(): Promise<
     organisationId: compte.organisationId,
     nomComplet: `${compte.prenoms} ${compte.nom}`,
     email: compte.email,
+    suivi:
+      compte.role === 'SUPER_ADMIN'
+        ? { publications: true, indicateurs: true, activites: true }
+        : {
+            publications: compte.suitPublications,
+            indicateurs: compte.suitIndicateurs,
+            activites: compte.suitActivites,
+          },
   };
 });

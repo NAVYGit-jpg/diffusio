@@ -210,6 +210,7 @@ export const DOCUMENTATION: Partie[] = [
               ['Organigramme', 'Tous', 'La vue d’ensemble des structures et de leurs responsables.'],
               ['Équipe', 'Tous', 'Les personnes prévenues des mises en ligne.'],
               ['Discussion', 'Tous', 'Les échanges entre points focaux et encadrement.'],
+              ['Activités', 'Comptes autorisés', 'Groupes, axes, activités codées et leurs livrables.'],
             ],
           },
         ],
@@ -564,6 +565,78 @@ export const DOCUMENTATION: Partie[] = [
         ],
       },
       {
+        id: 'activites',
+        titre: 'Activités',
+        icone: 'ListTodo',
+        roles: TOUS,
+        resume: 'Organiser les activités par groupe et par axe, suivre leurs livrables et leurs échéances.',
+        blocs: [
+          {
+            type: 'texte',
+            texte:
+              'En plus des publications et des indicateurs, DIFFUSIO suit les **activités** de chaque structure : enquêtes, ateliers, missions, études… Chaque activité a des dates, un responsable, une priorité et un ou plusieurs **livrables** qui prouvent qu’elle a été réalisée. La rubrique n’apparaît qu’aux comptes autorisés à suivre les activités.',
+          },
+          {
+            type: 'tableau',
+            colonnes: ['Niveau', 'Ce que c’est', 'Exemple de code'],
+            lignes: [
+              ['**Groupe**', 'Le titre des activités (obligatoire). Il porte le **préfixe** des codes.', 'PTA'],
+              ['**Axe**', 'Un sous-groupe, facultatif. Les axes s’imbriquent autant que nécessaire.', 'PTA.1 · PTA.1.2'],
+              ['**Activité**', 'Rangée directement dans le groupe ou dans un axe.', 'PTA-01 · PTA.1.2-03'],
+              ['**Livrable**', 'Ce qui prouve la réalisation : un document, un lien ou une valeur.', '—'],
+            ],
+          },
+          {
+            type: 'etapes',
+            titre: 'Créer un groupe et ses axes',
+            etapes: [
+              { texte: 'Cliquez sur **Nouveau groupe d’activités**, choisissez la structure et saisissez le **titre** (par exemple « Plan de travail annuel 2026 »).' },
+              { texte: 'Le **préfixe des codes** est proposé à partir du titre (ici « PTA26 ») : gardez-le ou modifiez-le. Un aperçu montre les codes qui en découleront.' },
+              { texte: 'Sur la ligne du groupe, **+ Axe** ajoute un sous-groupe ; chaque axe a lui-même ses boutons **+ Axe** et **+ Activité**.' },
+              { texte: 'Le menu **⋯** permet de renommer, de changer le préfixe (tous les codes se mettent à jour) ou de supprimer un groupe vide.' },
+            ],
+          },
+          {
+            type: 'etapes',
+            titre: 'Créer une activité',
+            etapes: [
+              { texte: 'Cliquez sur **+ Activité** dans le groupe ou l’axe voulu. Le **code** qui sera attribué s’affiche en haut du formulaire : personne n’a à le saisir.' },
+              { texte: 'Renseignez le **nom**, l’**objectif**, la **description** et choisissez le **type d’activité** et le **responsable** dans les listes.' },
+              { texte: 'Choisissez la **priorité** : basse, normale, haute ou critique.' },
+              { texte: 'Indiquez les dates de **début**, de **fin** et la date à laquelle le **livrable** est attendu.' },
+              { texte: 'Le **livrable principal** est créé en même temps : donnez-lui un titre et choisissez son type (document, lien ou valeur). D’autres livrables s’ajoutent ensuite.' },
+              { texte: 'Le champ **Autres informations / commentaire** accueille tout ce qui n’est pas prévu ailleurs : partenaires, budget, risques…' },
+            ],
+          },
+          {
+            type: 'etapes',
+            titre: 'Suivre et remettre les livrables',
+            etapes: [
+              { texte: 'Cliquez sur une activité pour ouvrir sa **fiche** : dates, responsable, avancement, objectif et liste des livrables avec leur échéance (« dans 3 j », « 2 j de retard »).' },
+              { texte: '**Remettre** : selon le type, déposez le document (glisser-déposer), collez le lien ou saisissez la valeur et son unité, puis indiquez la **date de remise**.' },
+              { texte: 'Au premier livrable remis, l’activité passe **En cours** ; quand tous sont remis, elle passe **Terminée**. Une remise faite par erreur s’annule avec la flèche de retour.' },
+              { texte: 'Le **statut** se change aussi d’un clic sur sa pastille dans la liste : non démarrée, en cours, suspendue, terminée, annulée.' },
+            ],
+          },
+          {
+            type: 'liste',
+            titre: 'Repères de l’écran',
+            elements: [
+              'En haut, la **synthèse** : activités, en cours, terminées, **en retard** (un clic n’affiche que celles-ci) et livrables remis.',
+              'La **recherche** porte sur le code, le nom, l’objectif et le responsable ; les listes filtrent par structure, statut et priorité.',
+              'Le trait coloré à gauche d’une activité indique sa **priorité** ; la barre à droite, son **avancement**.',
+              'Une activité est **en retard** quand sa date de fin est passée ou qu’un livrable n’a pas été remis à sa date (sauf si elle est terminée ou annulée).',
+            ],
+          },
+          {
+            type: 'note',
+            ton: 'info',
+            texte:
+              'Les livrables d’activités reçoivent les mêmes **rappels** et **relances** que les publications : aux jours choisis avant l’échéance, puis à la fréquence réglée tant que rien n’est remis. Le message part au responsable de l’activité, les superviseurs de la structure en copie. Les activités suspendues, terminées ou annulées ne sont pas relancées.',
+          },
+        ],
+      },
+      {
         id: 'notifications',
         titre: 'Notifications',
         icone: 'Bell',
@@ -682,6 +755,7 @@ export const DOCUMENTATION: Partie[] = [
               'Une **invitation** part aussitôt par e-mail ; le lien d’invitation s’affiche aussi, prêt à **copier** et transmettre par un autre canal.',
               'Pour un point focal, cochez **Point focal titulaire** ou laissez-le suppléant.',
               'Pour un administrateur, cochez **les structures qu’il supervise** (leurs structures rattachées sont incluses).',
+              '**Peut suivre** : cochez ce sur quoi la personne travaille — **Publications**, **Indicateurs**, **Activités**, une, deux ou les trois. Deux personnes d’une même structure peuvent ainsi suivre des choses différentes. Le super administrateur suit tout.',
               'Vous ne choisissez jamais le mot de passe d’autrui : chacun définit le sien.',
             ],
           },
@@ -860,6 +934,8 @@ export const DOCUMENTATION: Partie[] = [
               ['**Relance de retard**', 'Tous les 2 jours par défaut, tant que rien n’est livré ni justifié', 'Point focal titulaire ; structure en copie'],
               ['**Avis de mise en ligne**', 'À la confirmation de la publication', 'Point focal, équipe de diffusion, copies ajoutées'],
               ['**Alerte manuelle**', 'Quand l’encadrement l’envoie', 'Points focaux de la structure'],
+              ['**Livrable d’activité attendu**', 'Aux mêmes jours que les rappels, avant la date prévue', 'Responsable de l’activité ; superviseurs en copie'],
+              ['**Livrable d’activité en retard**', 'À la fréquence des relances, tant qu’il n’est pas remis', 'Responsable de l’activité ; superviseurs en copie'],
               ['**Invitation**', 'À la création d’un compte, ou quand l’administrateur la renvoie', 'La personne invitée'],
             ],
           },
@@ -933,6 +1009,8 @@ export const DOCUMENTATION: Partie[] = [
               ['Je ne peux pas supprimer une structure.', 'Elle, ou une structure rattachée, a des lignes en cours ou des produits non entièrement publiés.'],
               ['Un membre de l’équipe ne reçoit pas les annonces.', 'Vérifiez son adresse dans **Équipe**. Il n’a pas de compte : rien à activer de son côté.'],
               ['Mon invitation a expiré.', 'Demandez à votre administrateur de régénérer l’invitation, ou de vous transmettre le nouveau lien.'],
+              ['Je ne vois pas la rubrique Activités, ou le bouton Nouvelle publication.', 'Votre compte n’est pas habilité à suivre ce type d’élément. Demandez à l’administrateur de cocher la case correspondante dans « Peut suivre ».'],
+              ['Je ne peux pas supprimer un groupe d’activités.', 'Il contient encore des activités. Supprimez-les ou rangez-les dans un autre groupe d’abord.'],
               ['Je ne reçois plus de rappels.', 'Le super administrateur a peut-être suspendu ce type d’envoi dans ses réglages.'],
             ],
           },
