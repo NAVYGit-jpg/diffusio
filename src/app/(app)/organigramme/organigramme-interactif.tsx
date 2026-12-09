@@ -5,6 +5,7 @@ import {
   ChevronsUpDown,
   FileText,
   Gauge,
+  ListTodo,
   Hand,
   Maximize,
   Minimize,
@@ -20,6 +21,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { initiales } from '@/components/avatar-utilisateur';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { STATUT } from '@/lib/activites/referentiel';
 import { cn } from '@/lib/utils';
 
 export type Personne = {
@@ -39,6 +41,7 @@ export type NoeudStructure = {
   pointsFocaux: (Personne & { estTitulaire: boolean })[];
   publications: { id: string; nom: string; periodicite: string; libellePeriodicite: string }[];
   indicateurs: { id: string; nom: string; publication: { nom: string } | null }[];
+  activites: { id: string; nom: string; code: string; statut: string }[];
 };
 
 const MAX_LISTE = 5;
@@ -183,6 +186,20 @@ function CarteStructure({
           ))}
           {noeud.indicateurs.length > limite && (
             <li className="text-[11px] text-muted-foreground">+ {noeud.indicateurs.length - limite} autre(s)</li>
+          )}
+        </ul>
+      </Rubrique>
+
+      <Rubrique Icone={ListTodo} titre="Activités" nombre={noeud.activites.length}>
+        <ul className="space-y-0.5 px-2">
+          {noeud.activites.slice(0, limite).map((activite) => (
+            <li key={activite.id} className="flex items-baseline gap-1.5 text-xs" title={activite.nom}>
+              <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{activite.code}</span>
+              <span className={cn('truncate', activite.statut === 'TERMINEE' && 'text-muted-foreground line-through')}>{activite.nom}</span>
+            </li>
+          ))}
+          {noeud.activites.length > limite && (
+            <li className="text-[11px] text-muted-foreground">+ {noeud.activites.length - limite} autre(s)</li>
           )}
         </ul>
       </Rubrique>
@@ -443,7 +460,7 @@ export function OrganigrammeInteractif({ noeuds }: { noeuds: NoeudStructure[] })
                 </DialogTitle>
                 <DialogDescription>
                   {ouverte.superviseurs.length} superviseur(s) · {ouverte.pointsFocaux.length} point(s) focal(aux) ·{' '}
-                  {ouverte.publications.length} publication(s) · {ouverte.indicateurs.length} indicateur(s)
+                  {ouverte.publications.length} publication(s) · {ouverte.indicateurs.length} indicateur(s) · {ouverte.activites.length} activité(s)
                   {enfantsDe(ouverte.id).length > 0 && ` · ${enfantsDe(ouverte.id).length} structure(s) rattachée(s)`}
                 </DialogDescription>
               </DialogHeader>
@@ -510,6 +527,28 @@ export function OrganigrammeInteractif({ noeuds }: { noeuds: NoeudStructure[] })
                       <li key={i.id} className="px-3 py-2 text-sm">
                         {i.nom}
                         {i.publication && <span className="block text-xs text-muted-foreground">Publié dans {i.publication.nom}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+              <section>
+                <h3 className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <ListTodo className="size-3.5" /> Activités ({ouverte.activites.length})
+                </h3>
+                {ouverte.activites.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Aucune</p>
+                ) : (
+                  <ul className="divide-y rounded-xl border">
+                    {ouverte.activites.map((a) => (
+                      <li key={a.id}>
+                        <a href={`/activites?activite=${a.id}`} className="flex items-center gap-3 px-3 py-2 text-sm hover:bg-muted/50">
+                          <span className="shrink-0 font-mono text-xs font-semibold text-primary">{a.code}</span>
+                          <span className="min-w-0 flex-1 truncate">{a.nom}</span>
+                          <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+                            {STATUT[a.statut as keyof typeof STATUT]?.libelle ?? a.statut}
+                          </span>
+                        </a>
                       </li>
                     ))}
                   </ul>

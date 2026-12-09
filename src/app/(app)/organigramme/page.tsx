@@ -5,6 +5,7 @@ import { perimetreStructures } from '@/lib/auth/permissions';
 import { exigerActeur } from '@/lib/auth/session';
 import { traducteurActeur } from '@/lib/langue/serveur';
 import { LIBELLE_PERIODICITE } from '@/lib/catalogue/schemas';
+import { codeActivite, codeGroupe } from '@/lib/activites/codes';
 import { prisma } from '@/lib/prisma';
 import { OrganigrammeInteractif, type NoeudStructure } from './organigramme-interactif';
 
@@ -57,12 +58,32 @@ export default async function PageOrganigramme() {
         select: { id: true, nom: true, publication: { select: { nom: true } } },
         orderBy: { nom: 'asc' },
       },
+      activites: {
+        where: { deletedAt: null, groupe: { deletedAt: null } },
+        select: { id: true, nom: true, numero: true, groupeId: true, statut: true },
+        orderBy: [{ groupeId: 'asc' }, { numero: 'asc' }],
+      },
     },
     orderBy: { nom: 'asc' },
   });
 
+  // Codes des activités, calculés comme dans la rubrique Activités.
+  const groupes = await prisma.groupeActivite.findMany({
+    where: { organisationId: acteur.organisationId, deletedAt: null },
+    select: { id: true, parentId: true, numero: true, prefixeCode: true },
+  });
+  const parId = new Map(groupes.map((g) => [g.id, g]));
+
   const noeuds: NoeudStructure[] = structures.map((structure) => ({
     ...structure,
+    activites: structure.activites
+      .filter((a) => parId.has(a.groupeId))
+      .map((a) => ({
+        id: a.id,
+        nom: a.nom,
+        statut: a.statut,
+        code: codeActivite(codeGroupe(parId.get(a.groupeId)!, parId), a.numero),
+      })),
     superviseurs: structure.adminStructures.map((lien) => lien.admin),
     publications: structure.publications.map((publication) => ({
       ...publication,
@@ -70,7 +91,7 @@ export default async function PageOrganigramme() {
         LIBELLE_PERIODICITE[publication.periodicite as keyof typeof LIBELLE_PERIODICITE] ?? publication.periodicite,
     })),
   }));
-  const total = (cle: 'pointsFocaux' | 'publications' | 'indicateurs') =>
+  const total = (cle: 'pointsFocaux' | 'publications' | 'indicateurs' | 'activites') =>
     noeuds.reduce((somme, noeud) => somme + noeud[cle].length, 0);
 
   return (
@@ -87,6 +108,7 @@ export default async function PageOrganigramme() {
           <Badge variant="secondary">{total('pointsFocaux')} point(s) focal(aux)</Badge>
           <Badge variant="secondary">{total('publications')} publication(s)</Badge>
           <Badge variant="secondary">{total('indicateurs')} indicateur(s)</Badge>
+          <Badge variant="secondary">{total('activites')} activité(s)</Badge>
         </div>
       </header>
 
