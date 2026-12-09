@@ -496,28 +496,6 @@ export function TableauUtilisateurs({
                   )}
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="emailSuperieur">
-                    Adresse e-mail du supérieur
-                  </Label>
-                  <Input
-                    id="emailSuperieur"
-                    name="emailSuperieur"
-                    type="email"
-                    defaultValue={valeurTexte('emailSuperieur', enEdition?.emailSuperieur)}
-                    aria-invalid={Boolean(champs?.emailSuperieur)}
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Si la personne est son propre supérieur, indiquez sa propre
-                    adresse.
-                  </p>
-                  {champs?.emailSuperieur && (
-                    <p className="text-sm text-destructive">
-                      {champs.emailSuperieur[0]}
-                    </p>
-                  )}
-                </div>
-
                 <div className="flex items-center justify-between rounded-md border p-3">
                   <div>
                     <Label htmlFor="estTitulaire">Point focal titulaire</Label>

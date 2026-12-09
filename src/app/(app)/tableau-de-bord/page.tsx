@@ -47,6 +47,8 @@ import { BoutonsRapport } from './boutons-rapport';
 import { BarreAvancement, CarteIndicateur } from './cartes';
 import { CommentaireAffiche } from './commentaire-affiche';
 import { StatistiquesCatalogueVue } from '../catalogue/statistiques-catalogue';
+import { ActivitesTableauDeBord } from './activites-tableau';
+import { perimetreStructures } from '@/lib/auth/permissions';
 import { chargerElementsCatalogue } from '@/lib/catalogue/chargement';
 import { statistiquesCatalogue } from '@/lib/catalogue/statistiques';
 import { avecDescendants } from '@/lib/structures/descendance';
@@ -722,6 +724,23 @@ export default async function PageTableauDeBord({
             </div>
             <StatistiquesCatalogueVue stats={statsCatalogue} />
           </div>
+        </div>
+      )}
+
+      {/* ---------------------------------------------------- activités */}
+      {acteur.suivi.activites && (
+        <div className="mt-8">
+          <ActivitesTableauDeBord
+            organisationId={acteur.organisationId}
+            structureIds={await (async () => {
+              const perimetre = perimetreStructures(acteur);
+              if (!filtres.structureIds.length) return perimetre;
+              const choisies = await avecDescendants(acteur.organisationId, filtres.structureIds);
+              return perimetre === null ? choisies : choisies.filter((id) => perimetre.includes(id));
+            })()}
+            annee={filtres.annee}
+            mois={filtres.mois}
+          />
         </div>
       )}
     </div>

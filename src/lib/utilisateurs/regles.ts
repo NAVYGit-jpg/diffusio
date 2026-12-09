@@ -46,14 +46,6 @@ export function validerCoherenceRole(
       });
     }
 
-    if (!candidat.emailSuperieur) {
-      erreurs.push({
-        champ: 'emailSuperieur',
-        message:
-          "L'adresse e-mail du supérieur est obligatoire. Si le point focal est son propre supérieur, indiquez sa propre adresse.",
-      });
-    }
-
     if (candidat.structuresAdmin.length > 0) {
       erreurs.push({
         champ: 'structuresAdmin',

@@ -73,7 +73,6 @@ export function FormulairesProfil({ utilisateur }: { utilisateur: Utilisateur })
     }
   }, [etatMotDePasse]);
 
-  const estPointFocal = utilisateur.role === 'POINT_FOCAL';
 
   return (
     <div className="space-y-6">
@@ -156,28 +155,6 @@ export function FormulairesProfil({ utilisateur }: { utilisateur: Utilisateur })
                   adresse de connexion ({utilisateur.email}) ne change pas et n’en reçoit aucun.
                 </p>
                 <MessageErreur erreurs={etatCoordonnees.erreursChamps?.emailReception} />
-              </div>
-            )}
-
-            {estPointFocal && (
-              <div className="space-y-2">
-                <Label htmlFor="emailSuperieur">
-                  Adresse e-mail de votre supérieur
-                </Label>
-                <Input
-                  id="emailSuperieur"
-                  name="emailSuperieur"
-                  type="email"
-                  defaultValue={utilisateur.emailSuperieur ?? ''}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Elle est mise en copie des alertes envoyées par vos
-                  administrateurs. Si vous êtes votre propre supérieur, indiquez
-                  votre propre adresse.
-                </p>
-                <MessageErreur
-                  erreurs={etatCoordonnees.erreursChamps?.emailSuperieur}
-                />
               </div>
             )}
 

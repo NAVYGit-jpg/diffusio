@@ -39,10 +39,8 @@ describe('validerCoherenceRole — point focal', () => {
     ]);
   });
 
-  it("exige l'e-mail du superieur", () => {
-    expect(
-      champs(validerCoherenceRole(candidat({ emailSuperieur: null }))),
-    ).toEqual(['emailSuperieur']);
+  it("n'exige plus l'e-mail du superieur", () => {
+    expect(validerCoherenceRole(candidat({ emailSuperieur: null }))).toEqual([]);
   });
 
   it('accepte un point focal qui est son propre superieur', () => {
@@ -69,7 +67,7 @@ describe('validerCoherenceRole — point focal', () => {
       candidat({ structureId: null, emailSuperieur: null }),
     );
 
-    expect(champs(erreurs)).toEqual(['emailSuperieur', 'structureId']);
+    expect(champs(erreurs)).toEqual(['structureId']);
   });
 });
 

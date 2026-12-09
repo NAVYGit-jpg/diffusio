@@ -104,14 +104,14 @@ describe('analyserImportUtilisateurs', () => {
   });
 
   it('applique les regles metier du paragraphe 4.3', () => {
-    // Point focal sans structure ni e-mail de superieur.
+    // Point focal sans structure (l'e-mail du superieur n'est plus exige).
     const rapport = analyserImportUtilisateurs(
       [ENTETE, ['Awa', 'Kone', 'awa@example.org', 'Point focal', '', '', '', '']],
       CONTEXTE,
     );
 
     const colonnes = rapport.erreurs.map((e) => e.colonne).sort();
-    expect(colonnes).toEqual(['Code structure', 'E-mail du supérieur']);
+    expect(colonnes).toEqual(['Code structure']);
   });
 
   it('accepte un administrateur avec plusieurs structures supervisees', () => {

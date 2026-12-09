@@ -32,16 +32,6 @@ const coordonneesSchema = z.object({
     .trim()
     .transform((valeur) => (valeur === '' ? null : valeur))
     .nullable(),
-  emailSuperieur: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .transform((valeur) => (valeur === '' ? null : valeur))
-    .nullable()
-    .refine(
-      (valeur) => valeur === null || z.string().email().safeParse(valeur).success,
-      "L'adresse e-mail du supérieur n'est pas valide.",
-    ),
 });
 
 /**
@@ -62,23 +52,10 @@ export async function enregistrerCoordonneesAction(
     prenoms: donnees.get('prenoms'),
     telephone: donnees.get('telephone') ?? '',
     fonction: donnees.get('fonction') ?? '',
-    emailSuperieur: donnees.get('emailSuperieur') ?? '',
   });
 
   if (!analyse.success) {
     return { erreursChamps: analyse.error.flatten().fieldErrors };
-  }
-
-  // A point focal must keep a supervisor address: the manual alerts of §8.3
-  // copy it in, and losing it would silence the escalation path.
-  if (acteur.role === 'POINT_FOCAL' && !analyse.data.emailSuperieur) {
-    return {
-      erreursChamps: {
-        emailSuperieur: [
-          "L'adresse de votre supérieur est obligatoire. Si vous êtes votre propre supérieur, indiquez votre propre adresse.",
-        ],
-      },
-    };
   }
 
   // Super administrator only: the address that receives their mail, their

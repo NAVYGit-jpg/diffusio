@@ -257,7 +257,6 @@ export async function enregistrerUtilisateurAction(
     fonction: valeurs.fonction,
     role: valeurs.role,
     structureId: valeurs.structureId,
-    emailSuperieur: valeurs.emailSuperieur,
     estTitulaire: valeurs.estTitulaire,
     // Le super administrateur suit tout ; les autres, ce qui a été coché.
     suitPublications: valeurs.role === 'SUPER_ADMIN' || valeurs.suivi.includes('publications'),

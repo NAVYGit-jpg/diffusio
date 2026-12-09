@@ -283,6 +283,7 @@ export const DOCUMENTATION: Partie[] = [
             elements: [
               '**Répartition par statut** et **par domaine**, l’évolution mois par mois et le classement des structures.',
               '**Prochaines échéances** : ce qui doit sortir bientôt.',
+              '**Activités** : nombre d’activités, part terminée, activités en retard, livrables remis, répartition par statut et par priorité, et les prochains livrables attendus (un clic ouvre l’activité). Section visible des comptes qui suivent les activités.',
               '**Catalogue des produits** : nombre de produits, de publications et d’indicateurs, délai moyen, répartition par périodicité et par domaine, selon les mêmes filtres.',
               '**Activité récente** : les derniers dépôts et mises en ligne.',
               '**Lecture des résultats** : un commentaire rédigé automatiquement qui décrit les chiffres, sans jamais inventer un taux.',
@@ -828,7 +829,7 @@ export const DOCUMENTATION: Partie[] = [
               defilerVers: { texte: 'Coordonnées', rang: 0 },
             },
             etapes: [
-              { texte: '**Coordonnées** : nom, prénoms, téléphone, fonction (et, pour un point focal, l’adresse de son supérieur). Cliquez sur **Enregistrer**.', cible: { texte: 'Coordonnées', rang: 0 } },
+              { texte: '**Coordonnées** : nom, prénoms, téléphone, fonction. Cliquez sur **Enregistrer**.', cible: { texte: 'Coordonnées', rang: 0 } },
               { texte: 'Super administrateur : l’**adresse de réception des e-mails** reçoit tous les messages destinés à son compte.', cible: { css: '#emailReception' } },
               { texte: '**Mot de passe** : saisissez l’actuel, puis le nouveau, et confirmez.', cible: { texte: 'Mot de passe actuel', rang: 0 } },
             ],
