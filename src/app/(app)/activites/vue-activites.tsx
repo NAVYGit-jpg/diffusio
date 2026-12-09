@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   ChevronRight,
+  Download,
   FolderPlus,
   FolderTree,
   ListTodo,
@@ -39,6 +40,7 @@ import {
   type TypeActivite,
 } from '@/lib/activites/referentiel';
 import { cn } from '@/lib/utils';
+import { DialogueImportActivites } from './dialogue-import';
 import { Echeance, FicheActivite, dateFr } from './fiche-activite';
 import { FormulaireActivite, type DemandeActivite } from './formulaire-activite';
 import { FormulaireGroupe, type DemandeGroupe } from './formulaire-groupe';
@@ -341,9 +343,17 @@ export function VueActivites({ structures, groupes, activites, personnes, aujour
             prouvent la réalisation et font l’objet de rappels.
           </p>
         </div>
-        <Button onClick={() => setDemandeGroupe({ mode: 'creation', parent: null, structureId: structureFiltre === 'toutes' ? null : structureFiltre })}>
-          <FolderTree /> Nouveau groupe d’activités
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <a href="/api/export/activites" download>
+              <Download /> Exporter (Excel)
+            </a>
+          </Button>
+          <DialogueImportActivites />
+          <Button onClick={() => setDemandeGroupe({ mode: 'creation', parent: null, structureId: structureFiltre === 'toutes' ? null : structureFiltre })}>
+            <FolderTree /> Nouveau groupe d’activités
+          </Button>
+        </div>
       </header>
 
       <section aria-label="Synthèse des activités" className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">

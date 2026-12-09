@@ -621,6 +621,27 @@ export const DOCUMENTATION: Partie[] = [
             ],
           },
           {
+            type: 'etapes',
+            titre: 'Importer des activités depuis Excel',
+            etapes: [
+              { texte: 'Cliquez sur **Importer depuis Excel**, puis **Télécharger le modèle Excel**.' },
+              { texte: 'Remplissez la feuille **Activités** : une ligne par activité. Les colonnes marquées * sont obligatoires ; survolez un en-tête pour lire sa note. Le type, la priorité, la structure et le type de livrable se choisissent dans des **listes déroulantes** ; les dates s’écrivent JJ/MM/AAAA.' },
+              { texte: 'Le **groupe** est le titre ; **Axe** et **Sous-axe** sont facultatifs (« A > B » pour plus de niveaux). Un groupe ou un axe déjà présent est réutilisé, sinon il est créé. Les codes ne se saisissent jamais.' },
+              { texte: 'Les **responsables** s’indiquent par leur adresse e-mail, séparées par « ; ». La feuille **Listes** donne les personnes possibles pour chaque structure.' },
+              { texte: 'Déposez le fichier puis cliquez sur **Contrôler le fichier** : DIFFUSIO affiche les erreurs ligne par ligne, ou l’aperçu des activités avec leur code.' },
+              { texte: 'Cliquez sur **Confirmer l’import**. C’est **tout ou rien** : s’il reste une erreur, rien n’est enregistré.' },
+            ],
+          },
+          {
+            type: 'note',
+            ton: 'attention',
+            texte: 'Chaque import **ajoute** des activités. Ne réimportez pas un fichier déjà chargé : vous créeriez des doublons. Les corrections se font ensuite à l’écran.',
+          },
+          {
+            type: 'texte',
+            texte: '**Exporter (Excel)** télécharge les activités réparties par structure : une feuille **Synthèse** (activités, en cours, terminées, en retard, livrables remis par structure), une feuille **Toutes les activités**, puis une feuille par structure. Le super administrateur exporte les activités de toute l’organisation ; les autres comptes, celles de leur périmètre.',
+          },
+          {
             type: 'liste',
             titre: 'Repères de l’écran',
             elements: [
