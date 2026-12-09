@@ -195,13 +195,14 @@ const activiteSchema = z
     objectif: texteOptionnel(2000),
     description: texteOptionnel(4000),
     type: z.enum(TYPES_ACTIVITE),
+    typePrecision: texteOptionnel(150),
     priorite: z.enum(PRIORITES),
     statut: z.enum(STATUTS),
     avancement: z.coerce.number().int().min(0).max(100),
     dateDebut: date,
     dateFin: date,
     dateLivrable: date,
-    responsableId: z.string().optional().nullable(),
+    responsableIds: z.array(z.string()).max(20).default([]),
     commentaire: texteOptionnel(4000),
     // À la création : le livrable principal, facultatif.
     livrable: z
@@ -212,6 +213,10 @@ const activiteSchema = z
       })
       .optional()
       .nullable(),
+  })
+  .refine((v) => v.type !== 'AUTRE' || (v.typePrecision?.length ?? 0) >= 2, {
+    message: 'Précisez le type d’activité (« Autre »).',
+    path: ['typePrecision'],
   })
   .refine((v) => v.dateFin >= v.dateDebut, { message: 'La date de fin précède la date de début.', path: ['dateFin'] })
   .refine((v) => v.dateLivrable >= v.dateDebut, {
@@ -239,6 +244,25 @@ export async function enregistrerActiviteAction(entree: EntreeActivite): Promise
     return { erreur: REFUS };
   }
 
+  // Responsables : uniquement des membres de la structure qui suivent les activités.
+  const responsableIds = [...new Set(v.responsableIds)];
+  if (responsableIds.length > 0) {
+    const valides = await prisma.utilisateur.count({
+      where: {
+        id: { in: responsableIds },
+        organisationId: acteur.organisationId,
+        structureId: groupe.structureId,
+        role: 'POINT_FOCAL',
+        suitActivites: true,
+        actif: true,
+        deletedAt: null,
+      },
+    });
+    if (valides !== responsableIds.length) {
+      return { erreur: 'Les responsables doivent être des membres de la structure qui suivent les activités.' };
+    }
+  }
+
   // Une activité terminée l'est entièrement.
   const avancement = v.statut === 'TERMINEE' ? 100 : v.avancement;
 
@@ -247,13 +271,13 @@ export async function enregistrerActiviteAction(entree: EntreeActivite): Promise
     objectif: v.objectif,
     description: v.description,
     type: v.type,
+    typePrecision: v.type === 'AUTRE' ? v.typePrecision : null,
     priorite: v.priorite,
     statut: v.statut,
     avancement,
     dateDebut: v.dateDebut,
     dateFin: v.dateFin,
     dateLivrable: v.dateLivrable,
-    responsableId: v.responsableId || null,
     commentaire: v.commentaire,
   };
 
@@ -279,7 +303,16 @@ export async function enregistrerActiviteAction(entree: EntreeActivite): Promise
 
     await prisma.activite.update({
       where: { id: existante.id },
-      data: { ...champs, groupeId: groupe.id, structureId: groupe.structureId, ...(numero ? { numero } : {}) },
+      data: {
+        ...champs,
+        groupeId: groupe.id,
+        structureId: groupe.structureId,
+        ...(numero ? { numero } : {}),
+        responsables: {
+          deleteMany: {},
+          create: responsableIds.map((utilisateurId) => ({ utilisateurId })),
+        },
+      },
     });
 
     await journaliser(acteur, 'MODIFICATION_ACTIVITE', 'Activite', existante.id, champs);
@@ -300,6 +333,7 @@ export async function enregistrerActiviteAction(entree: EntreeActivite): Promise
       groupeId: groupe.id,
       numero: (dernier._max.numero ?? 0) + 1,
       createdById: acteur.id,
+      responsables: { create: responsableIds.map((utilisateurId) => ({ utilisateurId })) },
       ...(v.livrable
         ? {
             livrables: {

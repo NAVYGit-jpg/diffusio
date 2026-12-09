@@ -60,14 +60,15 @@ export function FormulaireActivite({
     nom: '',
     objectif: '',
     description: '',
-    type: 'AUTRE' as string,
+    type: '' as string,
+    typePrecision: '',
     priorite: 'NORMALE' as Priorite,
     statut: 'NON_DEMARREE' as Statut,
     avancement: 0,
     dateDebut: aujourdhui,
     dateFin: plusJours(aujourdhui, 30),
     dateLivrable: plusJours(aujourdhui, 30),
-    responsableId: '',
+    responsableIds: [] as string[],
     commentaire: '',
     livrableTitre: '',
     livrableType: 'DOCUMENT' as TypeLivrable,
@@ -86,13 +87,14 @@ export function FormulaireActivite({
         objectif: a.objectif ?? '',
         description: a.description ?? '',
         type: a.type,
+        typePrecision: a.typePrecision ?? '',
         priorite: a.priorite,
         statut: a.statut,
         avancement: a.avancement,
         dateDebut: a.dateDebut,
         dateFin: a.dateFin,
         dateLivrable: a.dateLivrable,
-        responsableId: a.responsableId ?? '',
+        responsableIds: a.responsableIds,
         commentaire: a.commentaire ?? '',
         avecLivrable: false,
       }));
@@ -103,14 +105,15 @@ export function FormulaireActivite({
         nom: '',
         objectif: '',
         description: '',
-        type: 'AUTRE',
+        type: '',
+        typePrecision: '',
         priorite: 'NORMALE',
         statut: 'NON_DEMARREE',
         avancement: 0,
         dateDebut: aujourdhui,
         dateFin: plusJours(aujourdhui, 30),
         dateLivrable: plusJours(aujourdhui, 30),
-        responsableId: '',
+        responsableIds: [],
         commentaire: '',
         livrableTitre: '',
         livrableType: 'DOCUMENT',
@@ -121,7 +124,14 @@ export function FormulaireActivite({
 
   const groupe = groupes.find((g) => g.id === f.groupeId);
   const groupesDeLaStructure = groupes.filter((g) => !groupe || g.structureId === groupe.structureId);
-  const responsables = personnes.filter((p) => !groupe || p.structureIds.includes(groupe.structureId));
+  // Seuls les membres de la structure de l'activité qui suivent les activités.
+  const responsables = groupe ? personnes.filter((p) => p.structureId === groupe.structureId) : [];
+  const basculerResponsable = (id: string) =>
+    maj({
+      responsableIds: f.responsableIds.includes(id)
+        ? f.responsableIds.filter((x) => x !== id)
+        : [...f.responsableIds, id],
+    });
 
   const codePrevu = useMemo(() => {
     if (!groupe) return '';
@@ -143,13 +153,14 @@ export function FormulaireActivite({
         objectif: f.objectif,
         description: f.description,
         type: f.type as (typeof TYPES_ACTIVITE)[number],
+        typePrecision: f.type === 'AUTRE' ? f.typePrecision : '',
         priorite: f.priorite,
         statut: f.statut,
         avancement: f.avancement,
         dateDebut: f.dateDebut,
         dateFin: f.dateFin,
         dateLivrable: f.dateLivrable,
-        responsableId: f.responsableId || null,
+        responsableIds: f.responsableIds.filter((id) => responsables.some((p) => p.id === id)),
         commentaire: f.commentaire,
         livrable:
           !edition && f.avecLivrable
@@ -228,39 +239,71 @@ export function FormulaireActivite({
                 rows={2}
               />
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="typeActivite">Type d’activité</Label>
-                <Select value={f.type} onValueChange={(type) => maj({ type })}>
-                  <SelectTrigger id="typeActivite" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {TYPES_ACTIVITE.map((t) => (
-                      <SelectItem key={t} value={t}>
-                        {LIBELLE_TYPE_ACTIVITE[t]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="responsableActivite">Responsable</Label>
-                <Select value={f.responsableId || 'aucun'} onValueChange={(v) => maj({ responsableId: v === 'aucun' ? '' : v })}>
-                  <SelectTrigger id="responsableActivite" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="aucun">Non désigné</SelectItem>
-                    {responsables.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>
-                        {p.nom}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="typeActivite">Type d’activité</Label>
+              <Select value={f.type} onValueChange={(type) => maj({ type })}>
+                <SelectTrigger id="typeActivite" className="w-full">
+                  <SelectValue placeholder="Choisir un type" />
+                </SelectTrigger>
+                <SelectContent>
+                  {TYPES_ACTIVITE.map((t) => (
+                    <SelectItem key={t} value={t}>
+                      {LIBELLE_TYPE_ACTIVITE[t]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {f.type === 'AUTRE' && (
+                <Input
+                  id="typePrecision"
+                  value={f.typePrecision}
+                  onChange={(e) => maj({ typePrecision: e.target.value })}
+                  placeholder="Précisez le type d’activité"
+                  aria-label="Précisez le type d’activité"
+                  maxLength={150}
+                  className="surgir"
+                  autoFocus
+                />
+              )}
             </div>
+
+            <fieldset className="space-y-2">
+              <legend className="flex w-full items-center justify-between text-sm font-medium">
+                Responsables
+                {f.responsableIds.length > 0 && (
+                  <span className="text-xs font-normal text-muted-foreground">{f.responsableIds.length} sélectionné(s)</span>
+                )}
+              </legend>
+              {responsables.length === 0 ? (
+                <p className="rounded-xl border border-dashed p-3 text-xs text-muted-foreground">
+                  Aucun membre de cette structure ne suit les activités. Cochez « Activités » dans leur compte
+                  (écran Utilisateurs) pour pouvoir les désigner.
+                </p>
+              ) : (
+                <div className="grid max-h-44 gap-1.5 overflow-y-auto sm:grid-cols-2">
+                  {responsables.map((p) => (
+                    <label
+                      key={p.id}
+                      className="flex cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 text-sm transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary/5"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={f.responsableIds.includes(p.id)}
+                        onChange={() => basculerResponsable(p.id)}
+                        className="size-4 accent-[var(--color-primary)]"
+                      />
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium">{p.nom}</span>
+                        {p.fonction && <span className="block truncate text-xs text-muted-foreground">{p.fonction}</span>}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Seuls les membres de la structure de l’activité qui suivent les activités sont proposés.
+              </p>
+            </fieldset>
             <div className="space-y-2">
               <Label>Priorité</Label>
               <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Priorité">
@@ -407,7 +450,13 @@ export function FormulaireActivite({
             <Button type="button" variant="outline" onClick={fermer}>
               Annuler
             </Button>
-            <Button type="submit" disabled={enCours || !f.groupeId || f.nom.trim().length < 2}>
+            <Button type="submit" disabled={
+                enCours ||
+                !f.groupeId ||
+                !f.type ||
+                f.nom.trim().length < 2 ||
+                (f.type === 'AUTRE' && f.typePrecision.trim().length < 2)
+              }>
               {enCours && <LoaderCircle className="animate-spin" />}
               {edition ? 'Enregistrer' : 'Créer l’activité'}
             </Button>

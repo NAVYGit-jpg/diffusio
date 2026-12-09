@@ -267,14 +267,21 @@ export function FicheActivite({
                 )}
               </div>
               <DialogTitle className="text-xl">{activite.nom}</DialogTitle>
-              <DialogDescription>{LIBELLE_TYPE_ACTIVITE[activite.type as TypeActivite] ?? activite.type}</DialogDescription>
+              <DialogDescription>
+                {LIBELLE_TYPE_ACTIVITE[activite.type as TypeActivite] ?? activite.type}
+                {activite.type === 'AUTRE' && activite.typePrecision ? ` — ${activite.typePrecision}` : ''}
+              </DialogDescription>
             </DialogHeader>
 
             <div className="grid gap-3 sm:grid-cols-3">
               {[
                 { icone: CalendarRange, libelle: 'Période', valeur: `${dateFr(activite.dateDebut)} → ${dateFr(activite.dateFin)}` },
                 { icone: Clock, libelle: 'Livrable attendu', valeur: dateFr(activite.dateLivrable) },
-                { icone: UserRound, libelle: 'Responsable', valeur: activite.responsable ?? 'Non désigné' },
+                {
+                  icone: UserRound,
+                  libelle: activite.responsableIds.length > 1 ? 'Responsables' : 'Responsable',
+                  valeur: activite.responsable ?? 'Non désigné',
+                },
               ].map(({ icone: Icone, libelle, valeur }) => (
                 <div key={libelle} className="rounded-xl border bg-muted/30 p-3">
                   <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">

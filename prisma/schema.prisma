@@ -330,6 +330,7 @@ model Utilisateur {
   journauxAudit      JournalAudit[]
   visitesOnglet      VisiteOnglet[]
   activitesSuivies   Activite[]         @relation("ResponsableActivite")
+  activitesConfiees  ActiviteResponsable[]
 
   @@index([organisationId, role, actif])
   @@index([structureId])
@@ -925,12 +926,15 @@ model Activite {
   objectif       String?
   description    String?
   type           TypeActivite     @default(AUTRE)
+  // Précision libre quand le type est « Autre ».
+  typePrecision  String?
   priorite       PrioriteActivite @default(NORMALE)
   statut         StatutActivite   @default(NON_DEMARREE)
   avancement     Int              @default(0)
   dateDebut      DateTime         @db.Date
   dateFin        DateTime         @db.Date
   dateLivrable   DateTime         @db.Date
+  // Remplacé par la table des responsables (plusieurs par activité) ; conservé pour l'historique.
   responsableId  String?
   commentaire    String?
   createdById    String?
@@ -944,6 +948,7 @@ model Activite {
   groupe       GroupeActivite     @relation(fields: [groupeId], references: [id], onDelete: Cascade)
   responsable  Utilisateur?       @relation("ResponsableActivite", fields: [responsableId], references: [id], onDelete: SetNull)
   livrables    LivrableActivite[]
+  responsables ActiviteResponsable[]
 
   @@index([organisationId, structureId])
   @@index([groupeId])
@@ -981,4 +986,17 @@ model LivrableActivite {
   @@index([activiteId])
   @@index([datePrevue])
   @@map("livrables_activites")
+}
+
+// Responsables d'une activité : un ou plusieurs membres de sa structure.
+model ActiviteResponsable {
+  activiteId    String
+  utilisateurId String
+
+  activite    Activite    @relation(fields: [activiteId], references: [id], onDelete: Cascade)
+  utilisateur Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
+
+  @@id([activiteId, utilisateurId])
+  @@index([utilisateurId])
+  @@map("activites_responsables")
 }

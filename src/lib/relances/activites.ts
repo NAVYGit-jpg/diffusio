@@ -60,7 +60,9 @@ export async function relancerLivrablesActivites(params: {
           groupeId: true,
           structureId: true,
           createdById: true,
-          responsable: { select: { email: true, nom: true, prenoms: true, actif: true, deletedAt: true } },
+          responsables: {
+            select: { utilisateur: { select: { email: true, nom: true, prenoms: true, actif: true, deletedAt: true } } },
+          },
         },
       },
     },
@@ -83,17 +85,17 @@ export async function relancerLivrablesActivites(params: {
     const groupe = parId.get(activite.groupeId);
     const code = groupe ? codeActivite(codeGroupe(groupe, parId), activite.numero) : '';
 
-    // Destinataire : le responsable, à défaut la personne qui a créé l'activité.
-    let destinataire = activite.responsable && activite.responsable.actif && !activite.responsable.deletedAt
-      ? activite.responsable
-      : null;
-    if (!destinataire && activite.createdById) {
-      destinataire = await prisma.utilisateur.findFirst({
+    // Destinataires : tous les responsables actifs, à défaut la personne qui a créé l'activité.
+    let responsables = activite.responsables.map((r) => r.utilisateur).filter((u) => u.actif && !u.deletedAt);
+    if (responsables.length === 0 && activite.createdById) {
+      const createur = await prisma.utilisateur.findFirst({
         where: { id: activite.createdById, actif: true, deletedAt: null },
         select: { email: true, nom: true, prenoms: true, actif: true, deletedAt: true },
       });
+      responsables = createur ? [createur] : [];
     }
-    if (!destinataire) continue;
+    if (responsables.length === 0) continue;
+    const destinataire = responsables[0];
 
     // Les superviseurs de la structure en copie.
     const superviseurs = await prisma.utilisateur.findMany({
@@ -107,11 +109,13 @@ export async function relancerLivrablesActivites(params: {
       },
       select: { email: true },
     });
-    const copie = superviseurs.map((s) => s.email).filter((e) => e !== destinataire!.email);
+    const adresses = responsables.map((r) => r.email);
+    const copie = superviseurs.map((s) => s.email).filter((e) => !adresses.includes(e));
 
     const restant = ecartJours(aujourdhui, livrable.datePrevue);
     const lien = `${base}/activites?activite=${activite.id}`;
-    const nomResponsable = `${destinataire.prenoms} ${destinataire.nom}`;
+    const nomResponsable =
+      responsables.length === 1 ? `${destinataire.prenoms} ${destinataire.nom}` : 'Madame, Monsieur';
 
     // ------------------------------------------------------------ rappel
     const rappelDu = rattrapage.some((decalage) => jours.includes(restant + decalage)) && restant > 0;
@@ -119,7 +123,7 @@ export async function relancerLivrablesActivites(params: {
     if (rappelDu && organisation.mailsRappelsActifs) {
       const envoi = await envoyerEmail(
         {
-          destinataires: [destinataire.email],
+          destinataires: adresses,
           copie,
           typeEnvoi: 'RAPPEL_ACTIVITE',
           livrableActiviteId: livrable.id,
@@ -157,7 +161,7 @@ export async function relancerLivrablesActivites(params: {
     if (relanceDue && organisation.mailsRetardsActifs) {
       const envoi = await envoyerEmail(
         {
-          destinataires: [destinataire.email],
+          destinataires: adresses,
           copie,
           typeEnvoi: 'RELANCE_ACTIVITE',
           livrableActiviteId: livrable.id,

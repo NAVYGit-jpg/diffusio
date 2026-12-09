@@ -24,13 +24,15 @@ export type ActiviteVue = {
   objectif: string | null;
   description: string | null;
   type: string;
+  typePrecision: string | null;
   priorite: 'BASSE' | 'NORMALE' | 'HAUTE' | 'CRITIQUE';
   statut: 'NON_DEMARREE' | 'EN_COURS' | 'SUSPENDUE' | 'TERMINEE' | 'ANNULEE';
   avancement: number;
   dateDebut: string;
   dateFin: string;
   dateLivrable: string;
-  responsableId: string | null;
+  responsableIds: string[];
+  /** Noms des responsables, séparés par des virgules (null s'il n'y en a pas). */
   responsable: string | null;
   commentaire: string | null;
   enRetard: boolean;
@@ -50,4 +52,5 @@ export type GroupeVue = {
 
 export type StructureVue = { id: string; nom: string; sigle: string };
 
-export type PersonneVue = { id: string; nom: string; structureIds: string[] };
+/** Membre d'une structure qui suit les activités : seul responsable possible. */
+export type PersonneVue = { id: string; nom: string; fonction: string | null; structureId: string };

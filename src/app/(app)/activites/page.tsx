@@ -72,7 +72,10 @@ export default async function PageActivites({
     prisma.activite.findMany({
       where: { organisationId: acteur.organisationId, deletedAt: null, groupe: { deletedAt: null }, ...dansPerimetre },
       include: {
-        responsable: { select: { nom: true, prenoms: true } },
+        responsables: {
+          select: { utilisateur: { select: { id: true, nom: true, prenoms: true } } },
+          orderBy: { utilisateur: { nom: 'asc' } },
+        },
         livrables: { where: { deletedAt: null }, orderBy: { datePrevue: 'asc' } },
       },
       orderBy: [{ numero: 'asc' }],
@@ -83,15 +86,16 @@ export default async function PageActivites({
         deletedAt: null,
         actif: true,
         suitActivites: true,
-        role: { in: ['ADMIN', 'POINT_FOCAL'] },
+        role: 'POINT_FOCAL',
+        structureId: { not: null },
+        ...(perimetre === null ? {} : { structureId: { in: perimetre } }),
       },
       select: {
         id: true,
         nom: true,
         prenoms: true,
-        role: true,
+        fonction: true,
         structureId: true,
-        adminStructures: { select: { structureId: true } },
       },
       orderBy: { nom: 'asc' },
     }),
@@ -115,14 +119,16 @@ export default async function PageActivites({
       objectif: activite.objectif,
       description: activite.description,
       type: activite.type,
+      typePrecision: activite.typePrecision,
       priorite: activite.priorite,
       statut: activite.statut,
       avancement: activite.avancement,
       dateDebut: jour(activite.dateDebut),
       dateFin: jour(activite.dateFin),
       dateLivrable: jour(activite.dateLivrable),
-      responsableId: activite.responsableId,
-      responsable: activite.responsable ? `${activite.responsable.prenoms} ${activite.responsable.nom}` : null,
+      responsableIds: activite.responsables.map((r) => r.utilisateur.id),
+      responsable:
+        activite.responsables.map((r) => `${r.utilisateur.prenoms} ${r.utilisateur.nom}`).join(', ') || null,
       commentaire: activite.commentaire,
       enRetard: activiteEnRetard(activite, aujourdhui),
       livrables: activite.livrables.map((livrable) => ({
@@ -144,12 +150,8 @@ export default async function PageActivites({
   const personnesVue: PersonneVue[] = personnes.map((personne) => ({
     id: personne.id,
     nom: `${personne.prenoms} ${personne.nom}`,
-    structureIds:
-      personne.role === 'POINT_FOCAL'
-        ? personne.structureId
-          ? [personne.structureId]
-          : []
-        : personne.adminStructures.map((lien) => lien.structureId),
+    fonction: personne.fonction,
+    structureId: personne.structureId!,
   }));
 
   return (

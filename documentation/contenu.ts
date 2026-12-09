@@ -602,7 +602,8 @@ export const DOCUMENTATION: Partie[] = [
             titre: 'Créer une activité',
             etapes: [
               { texte: 'Cliquez sur **+ Activité** dans le groupe ou l’axe voulu. Le **code** qui sera attribué s’affiche en haut du formulaire : personne n’a à le saisir.' },
-              { texte: 'Renseignez le **nom**, l’**objectif**, la **description** et choisissez le **type d’activité** et le **responsable** dans les listes.' },
+              { texte: 'Renseignez le **nom**, l’**objectif** et la **description**, puis choisissez le **type d’activité**. Avec « **Autre** », un champ apparaît pour préciser le type.' },
+              { texte: 'Cochez un ou plusieurs **responsables**. Seuls les membres de la structure de l’activité qui suivent les activités sont proposés : ni ceux qui suivent uniquement les publications ou les indicateurs, ni ceux des autres structures.' },
               { texte: 'Choisissez la **priorité** : basse, normale, haute ou critique.' },
               { texte: 'Indiquez les dates de **début**, de **fin** et la date à laquelle le **livrable** est attendu.' },
               { texte: 'Le **livrable principal** est créé en même temps : donnez-lui un titre et choisissez son type (document, lien ou valeur). D’autres livrables s’ajoutent ensuite.' },
@@ -633,7 +634,7 @@ export const DOCUMENTATION: Partie[] = [
             type: 'note',
             ton: 'info',
             texte:
-              'Les livrables d’activités reçoivent les mêmes **rappels** et **relances** que les publications : aux jours choisis avant l’échéance, puis à la fréquence réglée tant que rien n’est remis. Le message part au responsable de l’activité, les superviseurs de la structure en copie. Les activités suspendues, terminées ou annulées ne sont pas relancées.',
+              'Les livrables d’activités reçoivent les mêmes **rappels** et **relances** que les publications : aux jours choisis avant l’échéance, puis à la fréquence réglée tant que rien n’est remis. Le message part à tous les responsables de l’activité, les superviseurs de la structure en copie. Les activités suspendues, terminées ou annulées ne sont pas relancées.',
           },
         ],
       },

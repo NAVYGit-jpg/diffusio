@@ -168,7 +168,7 @@ export function VueActivites({ structures, groupes, activites, personnes, aujour
               {a.enRetard && <AlertTriangle className="size-3.5 shrink-0 text-red-600" aria-label="En retard" />}
             </p>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-              <span>{LIBELLE_TYPE_ACTIVITE[a.type as TypeActivite] ?? a.type}</span>
+              <span>{a.type === 'AUTRE' && a.typePrecision ? a.typePrecision : (LIBELLE_TYPE_ACTIVITE[a.type as TypeActivite] ?? a.type)}</span>
               <span>
                 {dateFr(a.dateDebut)} → {dateFr(a.dateFin)}
               </span>
