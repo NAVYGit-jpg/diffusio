@@ -3,6 +3,7 @@ import ExcelJS from 'exceljs';
 import { codeActivite, codeGroupe } from '@/lib/activites/codes';
 import { activiteEnRetard } from '@/lib/activites/etat';
 import { LIBELLE_TYPE_ACTIVITE, LIBELLE_TYPE_LIVRABLE, PRIORITE, STATUT, type TypeActivite } from '@/lib/activites/referentiel';
+import { SANTE, avancementAttendu, santeActivite, statistiquesSuivi } from '@/lib/activites/suivi';
 import { perimetreStructures } from '@/lib/auth/permissions';
 import { exigerActeur } from '@/lib/auth/session';
 import { appliquerPolice, couleursClasseur } from '@/lib/exports/police';
@@ -15,6 +16,7 @@ import { prisma } from '@/lib/prisma';
  */
 
 const GRIS_EN_TETE = 'FFE4E4E7';
+const iso = (d: Date) => d.toISOString().slice(0, 10);
 const jj = (d: Date | null) => (d ? d.toISOString().slice(0, 10).split('-').reverse().join('/') : '');
 
 const COLONNES = [
@@ -27,6 +29,8 @@ const COLONNES = [
   { header: 'Priorité', key: 'priorite', width: 11 },
   { header: 'Statut', key: 'statut', width: 14 },
   { header: 'Avancement (%)', key: 'avancement', width: 14 },
+  { header: 'Attendu à ce jour (%)', key: 'attendu', width: 18 },
+  { header: 'Santé', key: 'sante', width: 16 },
   { header: 'En retard', key: 'retard', width: 10 },
   { header: 'Date de début', key: 'debut', width: 13 },
   { header: 'Date de fin', key: 'fin', width: 13 },
@@ -94,6 +98,16 @@ export async function GET(): Promise<Response> {
       }
       const structure = structures.find((s) => s.id === a.structureId);
       const remis = a.livrables.filter((l) => l.dateLivraison).length;
+      const suivie = {
+        statut: a.statut,
+        avancement: a.avancement,
+        dateDebut: iso(a.dateDebut),
+        dateFin: iso(a.dateFin),
+        livrables: a.livrables.map((l) => ({
+          datePrevue: iso(l.datePrevue),
+          dateLivraison: l.dateLivraison ? iso(l.dateLivraison) : null,
+        })),
+      };
       return {
         structureId: a.structureId,
         structure: structure?.sigle ?? '',
@@ -105,6 +119,8 @@ export async function GET(): Promise<Response> {
         priorite: PRIORITE[a.priorite].libelle,
         statut: STATUT[a.statut].libelle,
         avancement: a.avancement,
+        attendu: avancementAttendu(iso(a.dateDebut), iso(a.dateFin), iso(aujourdhui)),
+        sante: SANTE[santeActivite(suivie, iso(aujourdhui))].libelle,
         retard: activiteEnRetard(a, aujourdhui) ? 'Oui' : '',
         debut: jj(a.dateDebut),
         fin: jj(a.dateFin),
@@ -122,6 +138,7 @@ export async function GET(): Promise<Response> {
         commentaire: a.commentaire ?? '',
         _enRetard: activiteEnRetard(a, aujourdhui),
         _statut: a.statut,
+        _suivie: suivie,
         _remis: remis,
         _livrables: a.livrables.length,
       };
@@ -140,6 +157,7 @@ export async function GET(): Promise<Response> {
     { header: 'Activités', key: 'total', width: 11 },
     { header: 'En cours', key: 'enCours', width: 11 },
     { header: 'Terminées', key: 'terminees', width: 11 },
+    { header: 'Avancement moyen (%)', key: 'moyen', width: 20 },
     { header: 'En retard', key: 'retard', width: 11 },
     { header: 'Livrables remis', key: 'remis', width: 15 },
     { header: 'Taux de livraison (%)', key: 'taux', width: 20 },
@@ -155,6 +173,7 @@ export async function GET(): Promise<Response> {
       total: siennes.length,
       enCours: siennes.filter((l) => l._statut === 'EN_COURS').length,
       terminees: siennes.filter((l) => l._statut === 'TERMINEE').length,
+      moyen: statistiquesSuivi(siennes.map((l) => l._suivie), iso(aujourdhui)).avancementMoyen ?? '',
       retard: siennes.filter((l) => l._enRetard).length,
       remis: prevus ? `${remis}/${prevus}` : '',
       taux: prevus ? Math.round((remis / prevus) * 100) : '',

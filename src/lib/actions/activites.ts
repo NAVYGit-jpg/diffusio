@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { canAccessStructure } from '@/lib/auth/permissions';
 import { exigerActeur } from '@/lib/auth/session';
 import { normaliserPrefixe, suggererPrefixe } from '@/lib/activites/codes';
+import { accorderSuivi } from '@/lib/activites/suivi';
 import { PRIORITES, STATUTS, TYPES_ACTIVITE, TYPES_LIVRABLE } from '@/lib/activites/referentiel';
 import { supprimer, televerser } from '@/lib/livrables/stockage';
 import { encadrementDe, notifier } from '@/lib/notifications/destinataires';
@@ -53,6 +54,30 @@ async function journaliser(acteur: Acteur, action: string, entite: string, entit
     })
     .catch(() => undefined);
 }
+
+type EtatSuivi = { statut: string; avancement: number };
+
+/**
+ * Garde la trace d'un point de suivi (avancement, statut, commentaire) dans le
+ * journal, d'où la fiche tire son historique. Rien si rien n'a bougé.
+ */
+async function tracerSuivi(acteur: Acteur, id: string, avant: EtatSuivi, apres: EtatSuivi, commentaire?: string | null) {
+  if (avant.statut === apres.statut && avant.avancement === apres.avancement && !commentaire) return;
+  await prisma.journalAudit.create({
+    data: {
+      organisationId: acteur.organisationId,
+      utilisateurId: acteur.id,
+      action: 'SUIVI_ACTIVITE',
+      entite: 'Activite',
+      entiteId: id,
+      avant: { statut: avant.statut, avancement: avant.avancement },
+      apres: { statut: apres.statut, avancement: apres.avancement, commentaire: commentaire ?? null },
+    },
+  });
+}
+
+const livrablesRestants = (activiteId: string) =>
+  prisma.livrableActivite.count({ where: { activiteId, deletedAt: null, dateLivraison: null } });
 
 // ---------------------------------------------------------------- groupes
 
@@ -284,12 +309,18 @@ export async function enregistrerActiviteAction(entree: EntreeActivite): Promise
   if (v.id) {
     const existante = await prisma.activite.findFirst({
       where: { id: v.id, organisationId: acteur.organisationId, deletedAt: null },
-      select: { id: true, structureId: true, groupeId: true },
+      select: { id: true, structureId: true, groupeId: true, statut: true, avancement: true },
     });
 
     if (!existante || !peutAgir(acteur, existante.structureId)) {
       return { erreur: REFUS };
     }
+
+    const suivi = accorderSuivi(
+      existante,
+      { statut: v.statut === existante.statut ? undefined : v.statut, avancement: v.avancement },
+      await livrablesRestants(existante.id),
+    ) as { statut: (typeof STATUTS)[number]; avancement: number };
 
     // Changer de groupe donne un nouveau numéro, donc un nouveau code.
     let numero: number | undefined;
@@ -305,6 +336,7 @@ export async function enregistrerActiviteAction(entree: EntreeActivite): Promise
       where: { id: existante.id },
       data: {
         ...champs,
+        ...suivi,
         groupeId: groupe.id,
         structureId: groupe.structureId,
         ...(numero ? { numero } : {}),
@@ -316,6 +348,7 @@ export async function enregistrerActiviteAction(entree: EntreeActivite): Promise
     });
 
     await journaliser(acteur, 'MODIFICATION_ACTIVITE', 'Activite', existante.id, champs);
+    await tracerSuivi(acteur, existante.id, existante, suivi);
     revalider();
     return { succes: true, id: existante.id };
   }
@@ -372,25 +405,82 @@ export async function supprimerActiviteAction(id: string): Promise<ResultatActiv
   return { succes: true };
 }
 
-/** Changement rapide de statut depuis la liste. */
-export async function changerStatutActiviteAction(id: string, statut: string): Promise<ResultatActivite> {
-  const acteur = await exigerActeur();
-  const valide = z.enum(STATUTS).safeParse(statut);
-  const activite = await prisma.activite.findFirst({
-    where: { id, organisationId: acteur.organisationId, deletedAt: null },
-    select: { id: true, structureId: true, avancement: true },
-  });
+const suiviSchema = z.object({
+  id: z.string().min(1),
+  statut: z.enum(STATUTS).optional(),
+  avancement: z.number().int().min(0).max(100).optional(),
+  commentaire: texteOptionnel(1000),
+});
 
-  if (!valide.success || !activite || !peutAgir(acteur, activite.structureId)) {
+/**
+ * Point de suivi : avancement, statut et commentaire. Sert à la fiche, à la
+ * liste et au tableau par statut. Rend l'état retenu et les livrables restants.
+ */
+export async function mettreAJourSuiviAction(
+  entree: z.input<typeof suiviSchema>,
+): Promise<ResultatActivite & { statut?: string; avancement?: number; restants?: number }> {
+  const acteur = await exigerActeur();
+  const analyse = suiviSchema.safeParse(entree);
+
+  if (!analyse.success) {
+    return { erreur: analyse.error.issues[0]?.message ?? 'Saisie invalide.' };
+  }
+
+  const v = analyse.data;
+  const activite = await activiteAccessible(acteur, v.id);
+
+  if (!activite) {
     return { erreur: REFUS };
   }
 
-  await prisma.activite.update({
-    where: { id },
-    data: { statut: valide.data, ...(valide.data === 'TERMINEE' ? { avancement: 100 } : {}) },
-  });
+  const restants = await livrablesRestants(activite.id);
+  const apres = accorderSuivi(activite, v, restants) as { statut: (typeof STATUTS)[number]; avancement: number };
+
+  await prisma.activite.update({ where: { id: activite.id }, data: apres });
+  await tracerSuivi(acteur, activite.id, activite, apres, v.commentaire);
+
   revalider();
-  return { succes: true };
+  return { succes: true, ...apres, restants };
+}
+
+export type PointSuivi = {
+  id: string;
+  date: string;
+  auteur: string;
+  statut: string;
+  avancement: number;
+  avancementPrecedent: number;
+  commentaire: string | null;
+};
+
+/** Historique des points de suivi d'une activité, du plus récent au plus ancien. */
+export async function chargerHistoriqueSuiviAction(activiteId: string): Promise<PointSuivi[]> {
+  const acteur = await exigerActeur();
+
+  if (!(await activiteAccessible(acteur, activiteId))) {
+    return [];
+  }
+
+  const points = await prisma.journalAudit.findMany({
+    where: { organisationId: acteur.organisationId, entite: 'Activite', entiteId: activiteId, action: 'SUIVI_ACTIVITE' },
+    select: { id: true, createdAt: true, avant: true, apres: true, utilisateur: { select: { nom: true, prenoms: true } } },
+    orderBy: { createdAt: 'desc' },
+    take: 50,
+  });
+
+  return points.map((p) => {
+    const avant = p.avant as { avancement?: number } | null;
+    const apres = p.apres as { statut?: string; avancement?: number; commentaire?: string | null } | null;
+    return {
+      id: p.id,
+      date: p.createdAt.toISOString(),
+      auteur: p.utilisateur ? `${p.utilisateur.prenoms} ${p.utilisateur.nom}` : 'Compte supprimé',
+      statut: apres?.statut ?? '',
+      avancement: apres?.avancement ?? 0,
+      avancementPrecedent: avant?.avancement ?? 0,
+      commentaire: apres?.commentaire ?? null,
+    };
+  });
 }
 
 // --------------------------------------------------------------- livrables
@@ -407,7 +497,7 @@ const livrableSchema = z.object({
 async function activiteAccessible(acteur: Acteur, activiteId: string) {
   const activite = await prisma.activite.findFirst({
     where: { id: activiteId, organisationId: acteur.organisationId, deletedAt: null },
-    select: { id: true, structureId: true, nom: true, statut: true },
+    select: { id: true, structureId: true, nom: true, statut: true, avancement: true },
   });
 
   return activite && peutAgir(acteur, activite.structureId) ? activite : null;
@@ -552,19 +642,17 @@ export async function livrerLivrableAction(donnees: FormData): Promise<ResultatA
   });
 
   // Le statut suit les livrables, sauf décision contraire déjà prise.
-  const restants = await prisma.livrableActivite.count({
-    where: { activiteId: activite.id, deletedAt: null, dateLivraison: null },
-  });
+  const restants = await livrablesRestants(activite.id);
   if (activite.statut !== 'ANNULEE' && activite.statut !== 'SUSPENDUE') {
-    await prisma.activite.update({
-      where: { id: activite.id },
-      data:
-        restants === 0
-          ? { statut: 'TERMINEE', avancement: 100 }
-          : activite.statut === 'NON_DEMARREE'
-            ? { statut: 'EN_COURS' }
-            : {},
-    });
+    const apres =
+      restants === 0
+        ? { statut: 'TERMINEE' as const, avancement: 100 }
+        : {
+            statut: activite.statut === 'NON_DEMARREE' ? ('EN_COURS' as const) : activite.statut,
+            avancement: activite.avancement,
+          };
+    await prisma.activite.update({ where: { id: activite.id }, data: apres });
+    await tracerSuivi(acteur, activite.id, activite, apres, `Livrable remis : ${livrable.titre}`);
   }
 
   await notifier(
@@ -602,6 +690,7 @@ export async function annulerLivraisonAction(id: string): Promise<ResultatActivi
   });
   if (activite.statut === 'TERMINEE') {
     await prisma.activite.update({ where: { id: activite.id }, data: { statut: 'EN_COURS' } });
+    await tracerSuivi(acteur, activite.id, activite, { statut: 'EN_COURS', avancement: activite.avancement }, 'Remise d’un livrable annulée');
   }
   revalider();
   return { succes: true };

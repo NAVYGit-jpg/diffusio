@@ -162,6 +162,7 @@ export default async function PageActivites({
       personnes={personnesVue}
       aujourdhui={jour(aujourdhui)}
       activiteOuverte={typeof parametres.activite === 'string' ? parametres.activite : null}
+      vueInitiale={typeof parametres.vue === 'string' ? parametres.vue : null}
     />
   );
 }

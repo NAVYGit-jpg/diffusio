@@ -44,6 +44,7 @@ import {
   type TypeLivrable,
 } from '@/lib/activites/referentiel';
 import { cn } from '@/lib/utils';
+import { SuiviActivite } from './point-suivi';
 import type { ActiviteVue, LivrableVue } from './types';
 
 const ICONE_LIVRABLE = { DOCUMENT: FileText, LIEN: Link2, VALEUR: Sigma } as const;
@@ -292,18 +293,7 @@ export function FicheActivite({
               ))}
             </div>
 
-            <div>
-              <div className="mb-1 flex justify-between text-xs text-muted-foreground">
-                <span>Avancement</span>
-                <span className="font-semibold text-foreground tabular-nums">{activite.avancement} %</span>
-              </div>
-              <div className="h-2 overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full transition-[width] duration-500"
-                  style={{ width: `${activite.avancement}%`, backgroundImage: 'var(--gradient-primaire)' }}
-                />
-              </div>
-            </div>
+            <SuiviActivite key={activite.id} activite={activite} aujourdhui={aujourdhui} />
 
             {(activite.objectif || activite.description || activite.commentaire) && (
               <div className="space-y-3 text-sm">

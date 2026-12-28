@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { codeActivite, codeGroupe } from '@/lib/activites/codes';
 import { activiteEnRetard, ecartJours } from '@/lib/activites/etat';
 import { PRIORITE, PRIORITES, STATUT, STATUTS } from '@/lib/activites/referentiel';
+import { SANTE, SANTES, statistiquesSuivi } from '@/lib/activites/suivi';
 import { prisma } from '@/lib/prisma';
 import { cn } from '@/lib/utils';
 import { CarteIndicateur } from './cartes';
@@ -77,7 +78,9 @@ export async function ActivitesTableauDeBord({
       groupeId: true,
       statut: true,
       priorite: true,
+      dateDebut: true,
       dateFin: true,
+      avancement: true,
       livrables: { where: { deletedAt: null }, select: { titre: true, datePrevue: true, dateLivraison: true } },
     },
   });
@@ -89,6 +92,21 @@ export async function ActivitesTableauDeBord({
   const enCours = activites.filter((a) => a.statut === 'EN_COURS').length;
   const enRetard = activites.filter((a) => activiteEnRetard(a, aujourdhui)).length;
   const actives = activites.filter((a) => a.statut !== 'ANNULEE').length;
+
+  const jour = (d: Date) => d.toISOString().slice(0, 10);
+  const suivi = statistiquesSuivi(
+    activites.map((a) => ({
+      statut: a.statut,
+      avancement: a.avancement,
+      dateDebut: jour(a.dateDebut),
+      dateFin: jour(a.dateFin),
+      livrables: a.livrables.map((l) => ({
+        datePrevue: jour(l.datePrevue),
+        dateLivraison: l.dateLivraison ? jour(l.dateLivraison) : null,
+      })),
+    })),
+    jour(aujourdhui),
+  );
 
   // Codes pour la liste des prochaines échéances.
   const groupes = await prisma.groupeActivite.findMany({
@@ -167,6 +185,36 @@ export async function ActivitesTableauDeBord({
               icone={PackageCheck}
             />
           </section>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <CardTitle className="text-base">Avancement moyen : {suivi.avancementMoyen ?? 0} %</CardTitle>
+                <Link href="/activites?vue=statistiques" className="text-sm font-medium text-primary hover:underline">
+                  Statistiques détaillées →
+                </Link>
+              </div>
+              <CardDescription>
+                Attendu à ce jour : {suivi.avancementAttendu ?? 0} %
+                {suivi.remisATemps !== null && ` · ${suivi.remisATemps} % des livrables remis l’ont été à temps`}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+                {SANTES.filter((x) => suivi.sante[x] > 0).map((x) => (
+                  <span key={x} style={{ flexGrow: suivi.sante[x], background: SANTE[x].couleur }} />
+                ))}
+              </div>
+              <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+                {SANTES.filter((x) => suivi.sante[x] > 0).map((x) => (
+                  <li key={x} className="flex items-center gap-1.5">
+                    <span className="size-2.5 rounded-full" style={{ background: SANTE[x].couleur }} />
+                    {SANTE[x].libelle} <span className="font-semibold tabular-nums">{suivi.sante[x]}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
 
           <div className="grid gap-4 lg:grid-cols-3">
             <Card>

@@ -2,11 +2,16 @@
 
 import {
   AlertTriangle,
+  CalendarDays,
+  ChartGantt,
+  ChartNoAxesColumn,
   CheckCircle2,
   ChevronRight,
   Download,
   FolderPlus,
   FolderTree,
+  Gauge,
+  Kanban,
   ListTodo,
   MoreHorizontal,
   PackageCheck,
@@ -30,21 +35,39 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { changerStatutActiviteAction, supprimerGroupeAction } from '@/lib/actions/activites';
+import { mettreAJourSuiviAction, supprimerGroupeAction } from '@/lib/actions/activites';
 import {
   LIBELLE_TYPE_ACTIVITE,
   PRIORITE,
   PRIORITES,
   STATUT,
   STATUTS,
+  type Statut,
   type TypeActivite,
 } from '@/lib/activites/referentiel';
+import { avancementAttendu, santeActivite, statistiquesSuivi } from '@/lib/activites/suivi';
 import { cn } from '@/lib/utils';
 import { DialogueImportActivites } from './dialogue-import';
 import { Echeance, FicheActivite, dateFr } from './fiche-activite';
 import { FormulaireActivite, type DemandeActivite } from './formulaire-activite';
 import { FormulaireGroupe, type DemandeGroupe } from './formulaire-groupe';
+import { Jauge, PastilleSante, annoncerSuivi } from './point-suivi';
 import type { ActiviteVue, GroupeVue, PersonneVue, StructureVue } from './types';
+import { VueKanban } from './vue-kanban';
+import { VueMois } from './vue-mois';
+import { VuePlanning } from './vue-planning';
+import { VueStatistiques } from './vue-statistiques';
+
+const VUES = [
+  { cle: 'liste', libelle: 'Liste', icone: ListTodo },
+  { cle: 'tableau', libelle: 'Tableau', icone: Kanban },
+  { cle: 'calendrier', libelle: 'Calendrier', icone: CalendarDays },
+  { cle: 'planning', libelle: 'Planning', icone: ChartGantt },
+  { cle: 'statistiques', libelle: 'Statistiques', icone: ChartNoAxesColumn },
+] as const;
+type Vue = (typeof VUES)[number]['cle'];
+
+const PALIERS = [0, 10, 25, 50, 75, 90, 100];
 
 type Props = {
   structures: StructureVue[];
@@ -53,20 +76,23 @@ type Props = {
   personnes: PersonneVue[];
   aujourdhui: string;
   activiteOuverte: string | null;
+  vueInitiale: string | null;
 };
 
 function normaliser(texte: string) {
   return texte.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
 
-export function VueActivites({ structures, groupes, activites, personnes, aujourdhui, activiteOuverte }: Props) {
+export function VueActivites({ structures, groupes, activites, personnes, aujourdhui, activiteOuverte, vueInitiale }: Props) {
   const router = useRouter();
+  const [vue, setVue] = useState<Vue>(VUES.find((v) => v.cle === vueInitiale)?.cle ?? 'liste');
   const [enCours, demarrer] = useTransition();
   const [recherche, setRecherche] = useState('');
   const [structureFiltre, setStructureFiltre] = useState('toutes');
   const [statutFiltre, setStatutFiltre] = useState('tous');
   const [prioriteFiltre, setPrioriteFiltre] = useState('toutes');
   const [retardSeul, setRetardSeul] = useState(false);
+  const [responsableFiltre, setResponsableFiltre] = useState('tous');
   const [replies, setReplies] = useState<Set<string>>(new Set());
   const [demandeGroupe, setDemandeGroupe] = useState<DemandeGroupe | null>(null);
   const [demandeActivite, setDemandeActivite] = useState<DemandeActivite | null>(null);
@@ -76,12 +102,13 @@ export function VueActivites({ structures, groupes, activites, personnes, aujour
   const enfantsDe = (id: string | null) => groupes.filter((g) => g.parentId === id);
 
   const terme = normaliser(recherche.trim());
-  const filtreActif = Boolean(terme) || statutFiltre !== 'tous' || prioriteFiltre !== 'toutes' || retardSeul;
+  const filtreActif = Boolean(terme) || statutFiltre !== 'tous' || prioriteFiltre !== 'toutes' || responsableFiltre !== 'tous' || retardSeul;
 
   const visible = (a: ActiviteVue) =>
     (structureFiltre === 'toutes' || a.structureId === structureFiltre) &&
     (statutFiltre === 'tous' || a.statut === statutFiltre) &&
     (prioriteFiltre === 'toutes' || a.priorite === prioriteFiltre) &&
+    (responsableFiltre === 'tous' || a.responsableIds.includes(responsableFiltre)) &&
     (!retardSeul || a.enRetard) &&
     (!terme || normaliser(`${a.code} ${a.nom} ${a.objectif ?? ''} ${a.responsable ?? ''}`).includes(terme));
 
@@ -115,6 +142,7 @@ export function VueActivites({ structures, groupes, activites, personnes, aujour
     livrables: activitesVisibles.flatMap((a) => a.livrables),
   };
   const livres = stats.livrables.filter((l) => l.dateLivraison).length;
+  const moyen = statistiquesSuivi(activitesVisibles, aujourdhui).avancementMoyen;
 
   const basculer = (id: string) =>
     setReplies((v) => {
@@ -124,12 +152,19 @@ export function VueActivites({ structures, groupes, activites, personnes, aujour
       return n;
     });
 
-  const changerStatut = (a: ActiviteVue, statut: string) =>
+  const mettreAJour = (a: ActiviteVue, changement: { statut?: Statut; avancement?: number }) =>
     demarrer(async () => {
-      const r = await changerStatutActiviteAction(a.id, statut);
+      const r = await mettreAJourSuiviAction({ id: a.id, ...changement });
       if (r.erreur) toast.error(r.erreur);
-      else toast.success(`${a.code} : ${STATUT[statut as keyof typeof STATUT].libelle.toLowerCase()}.`);
+      else annoncerSuivi(a.code, r);
     });
+
+  // L'adresse garde la vue choisie : elle se partage et survit au rechargement.
+  const adresse = (v: Vue) => (v === 'liste' ? '/activites' : `/activites?vue=${v}`);
+  const changerVue = (v: Vue) => {
+    setVue(v);
+    window.history.replaceState(null, '', adresse(v));
+  };
 
   const supprimerGroupe = (g: GroupeVue) =>
     confirm(`Supprimer « ${g.code} ${g.titre} » et ses axes ?`) &&
@@ -141,7 +176,7 @@ export function VueActivites({ structures, groupes, activites, personnes, aujour
 
   const ouvrirFiche = (id: string | null) => {
     setFicheId(id);
-    if (!id && activiteOuverte) router.replace('/activites', { scroll: false });
+    if (!id && activiteOuverte) router.replace(adresse(vue), { scroll: false });
   };
 
   // ------------------------------------------------------------- rendu
@@ -185,11 +220,35 @@ export function VueActivites({ structures, groupes, activites, personnes, aujour
             </p>
           </div>
           <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
-            <div className="hidden w-20 sm:block" title={`Avancement ${a.avancement} %`}>
-              <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                <div className="h-full rounded-full bg-primary" style={{ width: `${a.avancement}%` }} />
-              </div>
-            </div>
+            {santeActivite(a, aujourdhui) === 'A_SURVEILLER' && <PastilleSante activite={a} aujourdhui={aujourdhui} />}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  disabled={enCours}
+                  title="Mettre à jour l’avancement"
+                  aria-label={`Avancement ${a.avancement} %, modifier`}
+                  className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted"
+                >
+                  <Jauge
+                    valeur={a.avancement}
+                    attendu={a.statut === 'EN_COURS' ? avancementAttendu(a.dateDebut, a.dateFin, aujourdhui) : undefined}
+                    className="hidden w-20 sm:block"
+                  />
+                  <span className="w-9 text-right text-xs font-medium tabular-nums">{a.avancement} %</span>
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {PALIERS.map((p) => (
+                  <DropdownMenuItem key={p} onSelect={() => p !== a.avancement && mettreAJour(a, { avancement: p })}>
+                    <span className={cn('size-2 rounded-full', p === a.avancement ? 'bg-primary' : 'bg-transparent')} />
+                    {p} %
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => ouvrirFiche(a.id)}>Valeur précise et commentaire…</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
@@ -202,7 +261,7 @@ export function VueActivites({ structures, groupes, activites, personnes, aujour
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {STATUTS.map((s) => (
-                  <DropdownMenuItem key={s} onSelect={() => s !== a.statut && changerStatut(a, s)}>
+                  <DropdownMenuItem key={s} onSelect={() => s !== a.statut && mettreAJour(a, { statut: s })}>
                     <span className={cn('size-2 rounded-full', s === a.statut ? 'bg-primary' : 'bg-transparent')} />
                     {STATUT[s].libelle}
                   </DropdownMenuItem>
@@ -225,6 +284,7 @@ export function VueActivites({ structures, groupes, activites, personnes, aujour
     ];
     const famille = toutes(g.id);
     const finies = famille.filter((a) => a.statut === 'TERMINEE').length;
+    const suivi = statistiquesSuivi(famille, aujourdhui);
     const racine = niveau === 0;
 
     return (
@@ -256,11 +316,12 @@ export function VueActivites({ structures, groupes, activites, personnes, aujour
             </span>
           </button>
           {famille.length > 0 && (
-            <div className="hidden w-28 items-center gap-2 sm:flex" title={`${finies} terminée(s) sur ${famille.length}`}>
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                <div className="h-full rounded-full bg-emerald-500" style={{ width: `${(finies / famille.length) * 100}%` }} />
-              </div>
-              <span className="text-[11px] text-muted-foreground tabular-nums">{Math.round((finies / famille.length) * 100)} %</span>
+            <div
+              className="hidden w-32 items-center gap-2 sm:flex"
+              title={`Avancement moyen ${suivi.avancementMoyen ?? 0} %, ${finies} terminée(s) sur ${famille.length}`}
+            >
+              <Jauge valeur={suivi.avancementMoyen ?? 0} attendu={suivi.avancementAttendu ?? undefined} className="flex-1" />
+              <span className="text-[11px] text-muted-foreground tabular-nums">{suivi.avancementMoyen ?? 0} %</span>
             </div>
           )}
           <div className="flex items-center gap-1">
@@ -322,6 +383,7 @@ export function VueActivites({ structures, groupes, activites, personnes, aujour
 
   const cartes = [
     { icone: ListTodo, valeur: stats.total, libelle: 'Activités', ton: 'text-primary' },
+    { icone: Gauge, valeur: moyen === null ? '—' : `${moyen} %`, libelle: 'Avancement moyen', ton: 'text-primary' },
     { icone: Timer, valeur: stats.enCours, libelle: 'En cours', ton: 'text-sky-600' },
     { icone: CheckCircle2, valeur: stats.terminees, libelle: 'Terminées', ton: 'text-emerald-600' },
     { icone: AlertTriangle, valeur: stats.retard, libelle: 'En retard', ton: 'text-red-600' },
@@ -339,8 +401,8 @@ export function VueActivites({ structures, groupes, activites, personnes, aujour
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Activités</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Organisez les activités par groupe et par axe : les codes sont attribués automatiquement, les livrables
-            prouvent la réalisation et font l’objet de rappels.
+            Organisez les activités, mettez à jour leur avancement et suivez-les en liste, en tableau, sur un
+            calendrier ou un planning.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -356,7 +418,7 @@ export function VueActivites({ structures, groupes, activites, personnes, aujour
         </div>
       </header>
 
-      <section aria-label="Synthèse des activités" className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <section aria-label="Synthèse des activités" className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {cartes.map(({ icone: Icone, valeur, libelle, ton }) => (
           <button
             key={libelle}
@@ -378,6 +440,24 @@ export function VueActivites({ structures, groupes, activites, personnes, aujour
         ))}
       </section>
 
+      <div role="tablist" aria-label="Affichage des activités" className="mb-3 flex gap-1 overflow-x-auto border-b">
+        {VUES.map(({ cle, libelle, icone: Icone }) => (
+          <button
+            key={cle}
+            type="button"
+            role="tab"
+            aria-selected={vue === cle}
+            onClick={() => changerVue(cle)}
+            className={cn(
+              'flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm transition-colors',
+              vue === cle ? 'border-primary font-medium' : 'border-transparent text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <Icone className="size-4" /> {libelle}
+          </button>
+        ))}
+      </div>
+
       <div className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-2 shadow-[var(--elevation-1)]">
         <div className="relative min-w-52 flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -390,7 +470,13 @@ export function VueActivites({ structures, groupes, activites, personnes, aujour
           />
         </div>
         {structures.length > 1 && (
-          <Select value={structureFiltre} onValueChange={setStructureFiltre}>
+          <Select
+            value={structureFiltre}
+            onValueChange={(v) => {
+              setStructureFiltre(v);
+              setResponsableFiltre('tous');
+            }}
+          >
             <SelectTrigger className="w-44" aria-label="Structure">
               <SelectValue />
             </SelectTrigger>
@@ -401,6 +487,23 @@ export function VueActivites({ structures, groupes, activites, personnes, aujour
                   {s.sigle || s.nom}
                 </SelectItem>
               ))}
+            </SelectContent>
+          </Select>
+        )}
+        {personnes.length > 1 && (
+          <Select value={responsableFiltre} onValueChange={setResponsableFiltre}>
+            <SelectTrigger className="w-44" aria-label="Responsable">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="tous">Tous les responsables</SelectItem>
+              {personnes
+                .filter((p) => structureFiltre === 'toutes' || p.structureId === structureFiltre)
+                .map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.nom}
+                  </SelectItem>
+                ))}
             </SelectContent>
           </Select>
         )}
@@ -438,6 +541,7 @@ export function VueActivites({ structures, groupes, activites, personnes, aujour
               setRecherche('');
               setStatutFiltre('tous');
               setPrioriteFiltre('toutes');
+              setResponsableFiltre('tous');
               setRetardSeul(false);
             }}
           >
@@ -458,7 +562,27 @@ export function VueActivites({ structures, groupes, activites, personnes, aujour
             <FolderTree /> Créer le premier groupe
           </Button>
         </div>
-      ) : racines.length === 0 ? (
+      ) : vue === 'tableau' ? (
+        <VueKanban
+          activites={activitesVisibles}
+          aujourdhui={aujourdhui}
+          enCours={enCours}
+          ouvrir={ouvrirFiche}
+          deplacer={(a, statut) => mettreAJour(a, { statut })}
+        />
+      ) : vue === 'calendrier' ? (
+        <VueMois activites={activitesVisibles} aujourdhui={aujourdhui} ouvrir={ouvrirFiche} />
+      ) : vue === 'planning' && activitesVisibles.some((a) => a.statut !== 'ANNULEE') ? (
+        <VuePlanning activites={activitesVisibles} groupes={groupes} aujourdhui={aujourdhui} ouvrir={ouvrirFiche} />
+      ) : vue === 'statistiques' ? (
+        <VueStatistiques
+          activites={activitesVisibles}
+          groupes={groupes}
+          structures={structures}
+          aujourdhui={aujourdhui}
+          ouvrir={ouvrirFiche}
+        />
+      ) : racines.length === 0 || vue === 'planning' ? (
         <p className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
           Aucune activité ne correspond aux filtres.
         </p>

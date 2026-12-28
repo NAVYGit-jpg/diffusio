@@ -199,7 +199,7 @@ export const DOCUMENTATION: Partie[] = [
               { texte: '**Organisez** : dans Activités, créez un **groupe** (le titre, avec son préfixe de code), puis des **axes** si besoin. Pour une longue liste, utilisez **Importer depuis Excel**.' },
               { texte: '**Ajoutez les activités** : nom, objectif, type, priorité, dates, **responsables** (membres de votre structure qui suivent les activités) et livrable principal. Le code est attribué tout seul.' },
               { texte: '**Remettez les livrables** : ouvrez l’activité, cliquez sur **Remettre** et déposez le document, le lien ou la valeur avec sa date. Le statut avance tout seul.' },
-              { texte: '**Suivez** : le **tableau de bord** montre vos activités en cours, terminées, en retard et les prochains livrables ; vous recevez un **rappel** avant chaque échéance et une **relance** en cas de retard.' },
+              { texte: '**Suivez** : mettez à jour le **pourcentage d’avancement** avec un commentaire, et choisissez la vue qui vous convient (liste, tableau, calendrier, planning, statistiques). Le **tableau de bord** montre vos activités en cours, terminées, en retard et les prochains livrables ; vous recevez un **rappel** avant chaque échéance et une **relance** en cas de retard.' },
             ],
           },
           {
@@ -351,7 +351,7 @@ export const DOCUMENTATION: Partie[] = [
             elements: [
               '**Répartition par statut** et **par domaine**, l’évolution mois par mois et le classement des structures.',
               '**Prochaines échéances** : ce qui doit sortir bientôt.',
-              '**Activités** : nombre d’activités, part terminée, activités en retard, livrables remis, répartition par statut et par priorité, et les prochains livrables attendus (un clic ouvre l’activité). Section visible des comptes qui suivent les activités.',
+              '**Activités** : nombre d’activités, part terminée, activités en retard, livrables remis, avancement moyen comparé à l’avancement attendu, santé des activités, répartition par statut et par priorité, et les prochains livrables attendus (un clic ouvre l’activité). Section visible des comptes qui suivent les activités.',
               '**Catalogue des produits** : nombre de produits, de publications et d’indicateurs, délai moyen, répartition par périodicité et par domaine, selon les mêmes filtres.',
               '**Activité récente** : les derniers dépôts et mises en ligne.',
               '**Lecture des résultats** : un commentaire rédigé automatiquement qui décrit les chiffres, sans jamais inventer un taux.',
@@ -690,6 +690,42 @@ export const DOCUMENTATION: Partie[] = [
           },
           {
             type: 'etapes',
+            titre: 'Mettre à jour l’avancement',
+            etapes: [
+              { texte: '**Rapidement**, dans la liste : cliquez sur le pourcentage d’une activité et choisissez une valeur (0 à 100 %).' },
+              { texte: '**En détail**, dans la fiche : réglez le curseur, changez le statut si besoin et ajoutez un commentaire (ce qui a été fait, les difficultés, la suite), puis **Enregistrer le point de suivi**.' },
+              { texte: 'Chaque mise à jour s’ajoute à l’**historique** de la fiche, avec la date, l’auteur, le pourcentage et le commentaire.' },
+              { texte: 'Le statut suit : au premier pourcentage, l’activité passe **En cours** ; à 100 %, elle passe **Terminée** si tous ses livrables sont remis. Sinon elle reste en cours et un message rappelle les livrables manquants.' },
+            ],
+          },
+          {
+            type: 'tableau',
+            colonnes: ['Vue', 'À quoi elle sert'],
+            lignes: [
+              ['**Liste**', 'Organiser les activités par groupe et par axe, et les modifier.'],
+              ['**Tableau**', 'Voir les activités par statut. Glissez une carte d’une colonne à l’autre pour changer son statut, ou utilisez « Déplacer vers… ».'],
+              ['**Calendrier**', 'Voir mois par mois les activités (barres) et les livrables à leur date. Un clic ouvre la fiche.'],
+              ['**Planning**', 'Voir toutes les activités dans le temps, au mois, au trimestre ou à l’année. La partie pleine d’une barre montre l’avancement, le losange un livrable, le trait rouge la date du jour.'],
+              ['**Statistiques**', 'Avancement moyen et attendu, taux de réalisation, livrables remis à temps, suivi par groupe, par structure et par responsable, activités à traiter en priorité.'],
+            ],
+          },
+          {
+            type: 'tableau',
+            colonnes: ['Santé', 'Ce qu’elle signifie'],
+            lignes: [
+              ['**Dans les temps**', 'L’avancement correspond au temps écoulé.'],
+              ['**À surveiller**', 'L’avancement a plus de 15 points de retard sur le temps écoulé.'],
+              ['**En retard**', 'La date de fin est passée, ou un livrable n’a pas été remis à sa date.'],
+              ['**À venir**', 'L’activité n’a pas encore commencé.'],
+            ],
+          },
+          {
+            type: 'note',
+            ton: 'info',
+            texte: 'L’**avancement attendu** est la part de la durée déjà écoulée : à mi-parcours, une activité devrait être à 50 %. Les activités annulées ne comptent dans aucun taux.',
+          },
+          {
+            type: 'etapes',
             titre: 'Importer des activités depuis Excel',
             etapes: [
               { texte: 'Cliquez sur **Importer depuis Excel**, puis **Télécharger le modèle Excel**.' },
@@ -707,15 +743,15 @@ export const DOCUMENTATION: Partie[] = [
           },
           {
             type: 'texte',
-            texte: '**Exporter (Excel)** télécharge les activités réparties par structure : une feuille **Synthèse** (activités, en cours, terminées, en retard, livrables remis par structure), une feuille **Toutes les activités**, puis une feuille par structure. Le super administrateur exporte les activités de toute l’organisation ; les autres comptes, celles de leur périmètre.',
+            texte: '**Exporter (Excel)** télécharge les activités réparties par structure : une feuille **Synthèse** (activités, en cours, terminées, en retard, avancement moyen, livrables remis par structure), une feuille **Toutes les activités**, puis une feuille par structure. Le super administrateur exporte les activités de toute l’organisation ; les autres comptes, celles de leur périmètre.',
           },
           {
             type: 'liste',
             titre: 'Repères de l’écran',
             elements: [
-              'En haut, la **synthèse** : activités, en cours, terminées, **en retard** (un clic n’affiche que celles-ci) et livrables remis.',
-              'La **recherche** porte sur le code, le nom, l’objectif et le responsable ; les listes filtrent par structure, statut et priorité.',
-              'Le trait coloré à gauche d’une activité indique sa **priorité** ; la barre à droite, son **avancement**.',
+              'En haut, la **synthèse** : activités, avancement moyen, en cours, terminées, **en retard** (un clic n’affiche que celles-ci) et livrables remis.',
+              'La **recherche** porte sur le code, le nom, l’objectif et le responsable ; les listes filtrent par structure, responsable, statut et priorité. Les filtres s’appliquent à toutes les vues.',
+              'Le trait coloré à gauche d’une activité indique sa **priorité** ; la barre à droite, son **avancement**. Sur la barre, le petit trait vertical indique l’avancement attendu à ce jour.',
               'Une activité est **en retard** quand sa date de fin est passée ou qu’un livrable n’a pas été remis à sa date (sauf si elle est terminée ou annulée).',
             ],
           },
